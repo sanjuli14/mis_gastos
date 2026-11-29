@@ -10,7 +10,7 @@ class AppDatabase {
   AppDatabase._(this.db);
   final Database db;
 
-  static const _version = 4;
+  static const _version = 5;
 
   static Future<AppDatabase> open({String? path, DatabaseFactory? factory}) async {
     final f = factory ?? databaseFactory;
@@ -28,8 +28,17 @@ class AppDatabase {
             await db.execute("ALTER TABLE movements ADD COLUMN currency TEXT NOT NULL DEFAULT 'cup'");
             await _createCards(db);
           }
+          if (oldV < 5) {
+            // v5: cuentas y transferencias. Los movimientos existentes se
+            // reparten en una cuenta por moneda ("Mi dinero USD"...).
+            await _createAccounts(db);
+            await db.execute(
+                'ALTER TABLE movements ADD COLUMN account_id INTEGER REFERENCES accounts(id) ON DELETE SET NULL');
+            await assignOrphanMovements(db);
+          }
         },
         onCreate: (db, _) async {
+          await _createAccounts(db);
           await db.execute('''
             CREATE TABLE categories(
               id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -44,6 +53,7 @@ class AppDatabase {
               type TEXT NOT NULL,
               amount_cents INTEGER NOT NULL,
               currency TEXT NOT NULL DEFAULT 'cup',
+              account_id INTEGER REFERENCES accounts(id) ON DELETE SET NULL,
               category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
               label TEXT NOT NULL DEFAULT '',
               note TEXT NOT NULL DEFAULT '',
@@ -81,6 +91,77 @@ class AppDatabase {
           qr BLOB,
           created_at INTEGER NOT NULL
         )''');
+
+  static Future<void> _createAccounts(DatabaseExecutor db) async {
+    await db.execute('''
+        CREATE TABLE accounts(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          currency TEXT NOT NULL,
+          initial_cents INTEGER NOT NULL DEFAULT 0,
+          icon TEXT NOT NULL DEFAULT 'efectivo',
+          color INTEGER NOT NULL,
+          created_at INTEGER NOT NULL
+        )''');
+    await db.execute('''
+        CREATE TABLE transfers(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          from_account INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+          to_account INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+          amount_from INTEGER NOT NULL,
+          amount_to INTEGER NOT NULL,
+          date INTEGER NOT NULL,
+          note TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL
+        )''');
+  }
+
+  /// Los movimientos sin cuenta (de versiones anteriores o de respaldos viejos)
+  /// van a una cuenta "Mi dinero (moneda)" por cada moneda, que se crea si falta.
+  static Future<void> assignOrphanMovements(DatabaseExecutor db) async {
+    final rows = await db.rawQuery('SELECT DISTINCT currency FROM movements WHERE account_id IS NULL');
+    for (final r in rows) {
+      final cur = Currency.fromName(r['currency'] as String?);
+      final id = await db.insert('accounts', Account(
+        name: 'Mi dinero ${cur.label}',
+        currency: cur,
+        color: 0xFF463AF9,
+        createdAt: DateTime.now(),
+      ).toMap());
+      await db.update('movements', {'account_id': id},
+          where: 'account_id IS NULL AND currency = ?', whereArgs: [cur.name]);
+    }
+  }
+
+  // ---------- Cuentas y transferencias ----------
+  Future<List<Account>> accounts() async {
+    final rows = await db.query('accounts', orderBy: 'created_at, id');
+    return rows.map(Account.fromMap).toList();
+  }
+
+  Future<int> insertAccount(Account a) => db.insert('accounts', a.toMap());
+
+  /// Actualiza la cuenta y la moneda de sus movimientos (van siempre a la par).
+  Future<void> updateAccount(Account a) => db.transaction((tx) async {
+        await tx.update('accounts', a.toMap(), where: 'id = ?', whereArgs: [a.id]);
+        await tx.update('movements', {'currency': a.currency.name}, where: 'account_id = ?', whereArgs: [a.id]);
+      });
+
+  /// Borra la cuenta con sus movimientos y transferencias.
+  Future<void> deleteAccount(int id) => db.transaction((tx) async {
+        await tx.delete('movements', where: 'account_id = ?', whereArgs: [id]);
+        await tx.delete('transfers', where: 'from_account = ? OR to_account = ?', whereArgs: [id, id]);
+        await tx.delete('accounts', where: 'id = ?', whereArgs: [id]);
+      });
+
+  Future<List<Transfer>> transfers() async {
+    final rows = await db.query('transfers', orderBy: 'date DESC, id DESC');
+    return rows.map(Transfer.fromMap).toList();
+  }
+
+  Future<int> insertTransfer(Transfer t) => db.insert('transfers', t.toMap());
+
+  Future<void> deleteTransfer(int id) => db.delete('transfers', where: 'id = ?', whereArgs: [id]);
 
   // ---------- Tarjetas ----------
   Future<List<BankCard>> cards() async {
@@ -139,6 +220,8 @@ class AppDatabase {
         'exported_at': DateTime.now().toIso8601String(),
         'categories': await db.query('categories'),
         'movements': await db.query('movements'),
+        'accounts': await db.query('accounts'),
+        'transfers': await db.query('transfers'),
         // El QR es binario: va en base64 dentro del JSON.
         'cards': [
           for (final c in await db.query('cards'))
@@ -153,10 +236,18 @@ class AppDatabase {
     final cats = (data['categories'] as List).cast<Map<String, dynamic>>();
     final movs = (data['movements'] as List).cast<Map<String, dynamic>>();
     final cards = ((data['cards'] as List?) ?? const []).cast<Map<String, dynamic>>();
+    final accounts = ((data['accounts'] as List?) ?? const []).cast<Map<String, dynamic>>();
+    final transfers = ((data['transfers'] as List?) ?? const []).cast<Map<String, dynamic>>();
     await db.transaction((tx) async {
+      await tx.delete('transfers');
       await tx.delete('movements');
+      await tx.delete('accounts');
       await tx.delete('categories');
       await tx.delete('cards');
+      // Cuentas antes que movimientos y transferencias (las referencian).
+      for (final a in accounts) {
+        await tx.insert('accounts', Map<String, Object?>.from(a));
+      }
       for (final c in cards) {
         final qr = c['qr'] as String?;
         await tx.insert('cards', {...c, 'qr': qr == null ? null : base64Decode(qr)});
@@ -170,6 +261,11 @@ class AppDatabase {
       for (final m in sorted) {
         await tx.insert('movements', Map<String, Object?>.from(m));
       }
+      for (final t in transfers) {
+        await tx.insert('transfers', Map<String, Object?>.from(t));
+      }
+      // Respaldos anteriores a las cuentas: una cuenta por moneda.
+      await assignOrphanMovements(tx);
       // Respaldos de versiones anteriores traen los colores de paletas viejas.
       if (((data['version'] as num?) ?? 1) < 3) await _migrateColors(tx);
     });
@@ -177,7 +273,9 @@ class AppDatabase {
 
   Future<void> wipe() => db.transaction((tx) async {
         await tx.delete('cards');
+        await tx.delete('transfers');
         await tx.delete('movements');
+        await tx.delete('accounts');
         await tx.delete('categories');
         await _seedCategories(tx);
       });

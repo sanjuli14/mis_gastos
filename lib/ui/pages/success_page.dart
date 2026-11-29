@@ -62,6 +62,7 @@ class SuccessPage extends StatelessWidget {
               const SizedBox(height: 10),
               AmountText(movement.amountCents, size: 52, currency: movement.currency),
               line,
+              _Info('Cuenta', s.accountById(movement.accountId)?.name ?? 'Sin cuenta'),
               _Info('Moneda', movement.currency.label),
               _Info('Categoría', cat?.name ?? 'Sin categoría'),
               if (movement.label.isNotEmpty) _Info('Etiqueta', movement.label),

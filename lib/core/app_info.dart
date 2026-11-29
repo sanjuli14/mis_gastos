@@ -3,7 +3,7 @@ class AppInfo {
   AppInfo._();
 
   static const name = 'Mis Balas';
-  static const version = '1.0.0';
+  static const version = '1.1.0';
   static const tagline = 'Tu dinero claro, sin internet';
 
   /// Repositorio del proyecto ("usuario/repo"): de aquí salen las

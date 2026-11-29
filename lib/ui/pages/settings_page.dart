@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../state/app_state.dart';
 import '../widgets/common.dart';
 import '../widgets/profile_fields.dart';
+import 'accounts_page.dart';
 import 'bank_page.dart';
 import 'cards_page.dart';
 import 'categories_page.dart';
@@ -61,6 +62,16 @@ class SettingsPage extends StatelessWidget {
             title: 'Categorías',
             subtitle: '${s.categories.length} categorías',
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CategoriesPage())),
+          ),
+          _Tile(
+            icon: Icons.savings_outlined,
+            title: 'Mis cuentas',
+            subtitle: s.accounts.isEmpty
+                ? 'Efectivo, PayPal, banco… con su saldo'
+                : s.accounts.length == 1
+                    ? '1 cuenta · añade otra para transferir'
+                    : '${s.accounts.length} cuentas · transferir entre ellas',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountsPage())),
           ),
           _Tile(
             icon: Icons.credit_card_rounded,

@@ -9,6 +9,17 @@
         android:label="Mis Balas"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Widget de la pantalla de inicio: resumen del mes y botones rápidos. -->
+        <receiver
+            android:name=".MisBalasWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mis_balas_widget_info" />
+        </receiver>
         <!-- Entrega el APK descargado al instalador de Android. -->
         <provider
             android:name="androidx.core.content.FileProvider"

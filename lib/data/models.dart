@@ -148,6 +148,9 @@ class Movement {
   final TxType type;
   final int amountCents;
   final Currency currency;
+
+  /// Cuenta de la que sale (gasto) o a la que entra (ingreso).
+  final int? accountId;
   final int? categoryId;
   final String label;
   final String note;
@@ -163,6 +166,7 @@ class Movement {
     required this.type,
     required this.amountCents,
     this.currency = Currency.cup,
+    this.accountId,
     required this.categoryId,
     required this.label,
     this.note = '',
@@ -182,6 +186,7 @@ class Movement {
     TxType? type,
     int? amountCents,
     Currency? currency,
+    int? accountId,
     int? categoryId,
     String? label,
     String? note,
@@ -197,6 +202,7 @@ class Movement {
         type: type ?? this.type,
         amountCents: amountCents ?? this.amountCents,
         currency: currency ?? this.currency,
+        accountId: accountId ?? this.accountId,
         categoryId: categoryId ?? this.categoryId,
         label: label ?? this.label,
         note: note ?? this.note,
@@ -213,6 +219,7 @@ class Movement {
         'type': type.name,
         'amount_cents': amountCents,
         'currency': currency.name,
+        'account_id': accountId,
         'category_id': categoryId,
         'label': label,
         'note': note,
@@ -231,6 +238,7 @@ class Movement {
         type: TxType.values.byName(m['type'] as String),
         amountCents: m['amount_cents'] as int,
         currency: Currency.fromName(m['currency'] as String?),
+        accountId: m['account_id'] as int?,
         categoryId: m['category_id'] as int?,
         label: (m['label'] as String?) ?? '',
         note: (m['note'] as String?) ?? '',
@@ -309,6 +317,119 @@ class BankCard {
         phone: (m['phone'] as String?) ?? '',
         color: m['color'] as int,
         qr: m['qr'] as Uint8List?,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
+      );
+}
+
+/// Iconos para las cuentas (se guardan por clave).
+const accountIcons = <String, IconData>{
+  'efectivo': Icons.payments_outlined,
+  'banco': Icons.account_balance_outlined,
+  'online': Icons.language_rounded,
+  'ahorro': Icons.savings_outlined,
+  'tarjeta': Icons.credit_card_rounded,
+  'billetera': Icons.account_balance_wallet_outlined,
+};
+
+/// Cuenta donde se guarda dinero (efectivo en USD, PayPal, tarjeta…).
+/// Su saldo = saldo inicial + ingresos − gastos ± transferencias.
+class Account {
+  final int? id;
+  final String name;
+  final Currency currency;
+
+  /// Lo que había en la cuenta al empezar a usarla en la app.
+  final int initialCents;
+  final String icon;
+  final int color;
+  final DateTime createdAt;
+
+  const Account({
+    this.id,
+    required this.name,
+    required this.currency,
+    this.initialCents = 0,
+    this.icon = 'efectivo',
+    required this.color,
+    required this.createdAt,
+  });
+
+  Color get colorValue => Color(color);
+  IconData get iconData => accountIcons[icon] ?? Icons.account_balance_wallet_outlined;
+
+  Account copyWith({String? name, Currency? currency, int? initialCents, String? icon, int? color}) => Account(
+        id: id,
+        name: name ?? this.name,
+        currency: currency ?? this.currency,
+        initialCents: initialCents ?? this.initialCents,
+        icon: icon ?? this.icon,
+        color: color ?? this.color,
+        createdAt: createdAt,
+      );
+
+  Map<String, Object?> toMap() => {
+        if (id != null) 'id': id,
+        'name': name,
+        'currency': currency.name,
+        'initial_cents': initialCents,
+        'icon': icon,
+        'color': color,
+        'created_at': createdAt.millisecondsSinceEpoch,
+      };
+
+  factory Account.fromMap(Map<String, Object?> m) => Account(
+        id: m['id'] as int,
+        name: m['name'] as String,
+        currency: Currency.fromName(m['currency'] as String?),
+        initialCents: m['initial_cents'] as int,
+        icon: (m['icon'] as String?) ?? 'efectivo',
+        color: m['color'] as int,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
+      );
+}
+
+/// Dinero que se pasa de una cuenta a otra. No es ingreso ni gasto.
+/// Si las monedas son distintas (USD → CUP), sale [amountFrom] y llega [amountTo].
+class Transfer {
+  final int? id;
+  final int fromAccountId;
+  final int toAccountId;
+  final int amountFrom;
+  final int amountTo;
+  final DateTime date;
+  final String note;
+  final DateTime createdAt;
+
+  const Transfer({
+    this.id,
+    required this.fromAccountId,
+    required this.toAccountId,
+    required this.amountFrom,
+    required this.amountTo,
+    required this.date,
+    this.note = '',
+    required this.createdAt,
+  });
+
+  Map<String, Object?> toMap() => {
+        if (id != null) 'id': id,
+        'from_account': fromAccountId,
+        'to_account': toAccountId,
+        'amount_from': amountFrom,
+        'amount_to': amountTo,
+        'date': date.millisecondsSinceEpoch,
+        'note': note,
+        'created_at': createdAt.millisecondsSinceEpoch,
+      };
+
+  factory Transfer.fromMap(Map<String, Object?> m) => Transfer(
+        id: m['id'] as int,
+        fromAccountId: m['from_account'] as int,
+        toAccountId: m['to_account'] as int,
+        amountFrom: m['amount_from'] as int,
+        amountTo: m['amount_to'] as int,
+        date: DateTime.fromMillisecondsSinceEpoch(m['date'] as int),
+        note: (m['note'] as String?) ?? '',
         createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
       );
 }

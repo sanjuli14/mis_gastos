@@ -65,3 +65,27 @@ String amountToInput(int cents) {
   final d = dec.toString().padLeft(2, '0');
   return '$entero,${d.endsWith('0') ? d.substring(0, 1) : d}';
 }
+
+/// Normaliza un monto escrito o pegado a la forma "1234,5" (coma decimal,
+/// sin separador de miles, hasta 2 decimales). Devuelve null si no es válido.
+/// Acepta "1.234,50", "1,234.50", "1.234" (miles) y "12.5" (decimal).
+String? normalizeAmountInput(String raw) {
+  var t = raw.replaceAll(RegExp(r'\s'), '');
+  final lastComma = t.lastIndexOf(',');
+  final lastDot = t.lastIndexOf('.');
+  if (lastComma >= 0 && lastDot >= 0) {
+    // Hay de los dos: el que va último es el decimal y el otro, de miles.
+    final decimalIsComma = lastComma > lastDot;
+    t = t.replaceAll(decimalIsComma ? '.' : ',', '');
+    if (!decimalIsComma) t = t.replaceAll('.', ',');
+  } else if (lastDot >= 0) {
+    // Solo puntos: un punto con 0–2 decimales es decimal; si no, son miles.
+    final parts = t.split('.');
+    t = parts.length == 2 && parts[1].length <= 2 ? t.replaceAll('.', ',') : t.replaceAll('.', '');
+  } else if (','.allMatches(t).length > 1) {
+    // Varias comas: separadores de miles ("1,234,567").
+    t = t.replaceAll(',', '');
+  }
+  if (!RegExp(r'^\d{0,10}(,\d{0,2})?$').hasMatch(t)) return null;
+  return t;
+}

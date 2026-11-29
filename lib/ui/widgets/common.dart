@@ -158,6 +158,7 @@ class HeaderAmount extends StatelessWidget {
     required this.icon,
     this.iconColor = AppColors.carbon,
     this.updated,
+    this.caption,
     this.size = 38,
     this.onTap,
   });
@@ -167,6 +168,9 @@ class HeaderAmount extends StatelessWidget {
   final IconData? icon;
   final Color iconColor;
   final DateTime? updated;
+
+  /// Texto bajo el monto; si es null se muestra la última actualización.
+  final String? caption;
   final double size;
   final VoidCallback? onTap;
 
@@ -206,7 +210,8 @@ class HeaderAmount extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(left: icon != null ? size * 0.78 + 8 : 0),
             child: Text(
-              updated == null ? 'Sin registros todavía' : 'Última actualización: ${formatShortDate(updated!)}',
+              caption ??
+                  (updated == null ? 'Sin registros todavía' : 'Última actualización: ${formatShortDate(updated!)}'),
               style: TextStyle(color: sub, fontSize: 11, fontWeight: FontWeight.w500),
             ),
           ),
@@ -381,7 +386,11 @@ class MovementTile extends StatelessWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              '${formatShortDate(movement.date)} · ${cat?.name ?? 'Sin categoría'}',
+                              [
+                                formatShortDate(movement.date),
+                                cat?.name ?? 'Sin categoría',
+                                ?state.accountById(movement.accountId)?.name,
+                              ].join(' · '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 11, color: AppColors.tenue),

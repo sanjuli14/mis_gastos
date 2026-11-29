@@ -9,6 +9,7 @@ import '../../state/app_state.dart';
 import '../widgets/category_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/keypad.dart';
+import '../widgets/account_widgets.dart';
 import 'success_page.dart';
 
 /// Añadir o editar un ingreso/gasto.
@@ -29,7 +30,7 @@ class _MovementFormPageState extends State<MovementFormPage> {
   late final TextEditingController _label;
   final _labelFocus = FocusNode();
   int? _categoryId;
-  late Currency _currency;
+  int? _accountId;
   late DateTime _date;
   Repeat _repeat = Repeat.never;
   DateTime? _repeatEnd;
@@ -46,7 +47,7 @@ class _MovementFormPageState extends State<MovementFormPage> {
     _amount = e == null ? '' : amountToInput(e.amountCents);
     _label = TextEditingController(text: e?.label ?? '');
     _categoryId = e?.categoryId;
-    _currency = e?.currency ?? context.read<AppState>().viewCurrency;
+    _accountId = e?.accountId ?? context.read<AppState>().suggestedAccount?.id;
     final n = DateTime.now();
     _date = e?.date ?? DateTime(n.year, n.month, n.day);
     _repeat = e?.repeat ?? (widget.fixed ? Repeat.monthly : Repeat.never);
@@ -191,6 +192,10 @@ class _MovementFormPageState extends State<MovementFormPage> {
       _showKeypad();
       return;
     }
+    if (context.read<AppState>().accountById(_accountId) == null) {
+      messenger.showSnackBar(const SnackBar(content: Text('Elige la cuenta de la que sale o a la que entra')));
+      return;
+    }
     if (_categoryId == null) {
       // Abre el selector y, si se elige una, guarda sin volver a tocar el botón.
       await _pickCategory();
@@ -205,7 +210,9 @@ class _MovementFormPageState extends State<MovementFormPage> {
       id: widget.editing?.id,
       type: widget.type,
       amountCents: cents,
-      currency: _currency,
+      // La moneda es siempre la de la cuenta.
+      currency: state.accountById(_accountId)!.currency,
+      accountId: _accountId,
       categoryId: _categoryId,
       label: _label.text.trim(),
       note: widget.editing?.note ?? '',
@@ -225,6 +232,7 @@ class _MovementFormPageState extends State<MovementFormPage> {
       messenger.showSnackBar(const SnackBar(content: Text('Cambios guardados')));
     } else {
       final saved = await state.addMovement(m);
+      await state.rememberAccount(_accountId!);
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
@@ -292,7 +300,7 @@ class _MovementFormPageState extends State<MovementFormPage> {
                           if (_keypad) _Caret(color: accent),
                           Padding(
                             padding: const EdgeInsets.only(left: 10, bottom: 10),
-                            child: Text(_currency.short,
+                            child: Text(state.accountById(_accountId)?.currency.short ?? '',
                                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.accion)),
                           ),
                         ],
@@ -301,7 +309,11 @@ class _MovementFormPageState extends State<MovementFormPage> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                _CurrencyPicker(value: _currency, onChanged: (c) => setState(() => _currency = c)),
+                const Center(
+                  child: Text('Cuenta', style: TextStyle(color: AppColors.tenue, fontSize: 13)),
+                ),
+                const SizedBox(height: 6),
+                AccountPicker(selected: _accountId, onSelected: (a) => setState(() => _accountId = a.id)),
                 const SizedBox(height: 26),
                 const Center(child: Text('Añade una etiqueta', style: TextStyle(color: AppColors.tenue, fontSize: 13))),
                 TextField(
@@ -461,36 +473,6 @@ class _OptionRow extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Elección de la moneda del movimiento.
-class _CurrencyPicker extends StatelessWidget {
-  const _CurrencyPicker({required this.value, required this.onChanged});
-  final Currency value;
-  final ValueChanged<Currency> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final c in Currency.values)
-          ChoiceChip(
-            label: Text(c.label),
-            selected: c == value,
-            onSelected: (_) => onChanged(c),
-            selectedColor: AppColors.accion,
-            labelStyle: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 12.5,
-              color: c == value ? Colors.white : AppColors.carbon,
-            ),
-          ),
-      ],
     );
   }
 }

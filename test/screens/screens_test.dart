@@ -12,7 +12,9 @@ import 'package:intl/intl.dart';
 import 'package:mis_balas/data/database.dart';
 import 'package:mis_balas/data/models.dart';
 import 'package:mis_balas/main.dart';
+import 'package:mis_balas/ui/pages/accounts_page.dart';
 import 'package:mis_balas/ui/pages/bank_page.dart';
+import 'package:mis_balas/ui/pages/transfer_page.dart';
 import 'package:mis_balas/ui/pages/cards_page.dart';
 import 'package:mis_balas/ui/pages/settings_page.dart';
 import 'package:mis_balas/ui/pages/share_page.dart';
@@ -55,6 +57,7 @@ class _FakeUpdates extends UpdateService {
 
 void main() {
   sqfliteFfiInit();
+  setUp(mockHomeWidget);
 
   testWidgets('capturas', (tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
@@ -72,6 +75,17 @@ void main() {
       final inc = state.categoriesOf(TxType.ingreso);
       final exp = state.categoriesOf(TxType.gasto);
       final n = DateTime.now();
+      final efectivoUsd = await state.saveAccount(Account(
+          name: 'Efectivo USD', currency: Currency.usd, initialCents: 5000, icon: 'efectivo',
+          color: 0xFF463AF9, createdAt: n));
+      final paypal = await state.saveAccount(Account(
+          name: 'PayPal', currency: Currency.usd, initialCents: 2000, icon: 'online',
+          color: 0xFF603F8B, createdAt: n));
+      await state.addMovement(Movement(type: TxType.gasto, amountCents: 2000, currency: Currency.usd,
+          accountId: paypal.id, categoryId: exp[6].id, label: 'Claude', date: DateTime(n.year, n.month - 2, 2),
+          createdAt: n, repeat: Repeat.monthly));
+      await state.addTransfer(Transfer(fromAccountId: efectivoUsd.id!, toAccountId: paypal.id!,
+          amountFrom: 1500, amountTo: 1500, date: DateTime(n.year, n.month, 1), note: 'Recarga', createdAt: n));
       await state.saveCard(BankCard(
           alias: 'Sueldo CUP', bank: 'BANMET', number: '9200123456781234', phone: '55512345',
           color: 0xFF463AF9, createdAt: n));
@@ -94,6 +108,13 @@ void main() {
         }
       }
     });
+    await tester.runAsync(() async {
+      // Los movimientos sembrados sin cuenta van a "Mi dinero <moneda>".
+      await state.load();
+      final cup = state.accounts.firstWhere((x) => x.currency == Currency.cup);
+      await state.saveAccount(cup.copyWith(name: 'Efectivo CUP', initialCents: 1200000));
+      state.setViewCurrency(Currency.usd);
+    });
     await tester.pumpWidget(ChangeNotifierProvider.value(value: state, child: const MisBalasApp()));
     Future<void> shot(String name) async {
       for (var i = 0; i < 12; i++) {
@@ -103,6 +124,22 @@ void main() {
     }
 
     await shot('1_inicio');
+    await tester.tap(find.text('Ver todas'));
+    await shot('e_cuentas');
+    await tester.tap(find.text('PayPal').first);
+    await shot('f_cuenta');
+    await tester.tap(find.text('De Efectivo USD'));
+    await shot('g_transferencia');
+    Navigator.of(tester.element(find.text('Eliminar transferencia'))).pop();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Transferir a otra cuenta'));
+    await shot('h_transferir');
+    Navigator.of(tester.element(find.byType(TransferPage))).pop();
+    await tester.pump(const Duration(milliseconds: 400));
+    Navigator.of(tester.element(find.byType(AccountDetailPage))).pop();
+    await tester.pump(const Duration(milliseconds: 300));
+    Navigator.of(tester.element(find.byType(AccountsPage))).pop();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byType(UserAvatar).first);
     await shot('a_ajustes');
     await tester.tap(find.text('Compartir Mis Balas'));
@@ -156,4 +193,11 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
     await shot('9_exito');
   });
+}
+
+/// Simula los canales del plugin home_widget (en las pruebas no hay Android).
+void mockHomeWidget() {
+  final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  m.setMockMethodCallHandler(const MethodChannel('home_widget'), (call) async => null);
+  m.setMockStreamHandler(const EventChannel('home_widget/updates'), MockStreamHandler.inline(onListen: (_, _) {}));
 }

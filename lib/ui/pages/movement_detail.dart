@@ -44,6 +44,7 @@ class _Detail extends StatelessWidget {
             AmountText(m.signedCents, size: 32, showSign: true, currency: m.currency, color: isIncome ? AppColors.ingresoTexto : AppColors.gastoTexto),
             const SizedBox(height: 16),
             _row('Tipo', m.type.label),
+            _row('Cuenta', s.accountById(m.accountId)?.name ?? 'Sin cuenta'),
             _row('Moneda', m.currency.label),
             _row('Categoría', cat?.name ?? 'Sin categoría'),
             _row('Fecha', formatDate(m.date)),

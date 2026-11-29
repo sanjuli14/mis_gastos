@@ -33,12 +33,16 @@ class AppState extends ChangeNotifier {
   List<Movement> _movements = [];
   List<Category> _categories = [];
   List<BankCard> _cards = [];
+  List<Account> _accounts = [];
+  List<Transfer> _transfers = [];
   bool _loaded = false;
 
   bool get loaded => _loaded;
   List<Movement> get movements => _movements;
   List<Category> get categories => _categories;
   List<BankCard> get cards => _cards;
+  List<Account> get accounts => _accounts;
+  List<Transfer> get transfers => _transfers;
   DateTime get now => _clock();
 
   // ---------- Ajustes ----------
@@ -101,6 +105,10 @@ class AppState extends ChangeNotifier {
 
   // ---------- Carga ----------
   Future<void> load() async {
+    final n = _clock();
+    _loadedDay = DateTime(n.year, n.month, n.day);
+    // Cualquier movimiento sin cuenta va a la cuenta de su moneda.
+    await AppDatabase.assignOrphanMovements(_db.db);
     await generateRecurring();
     await _reload(cards: true);
     _loaded = true;
@@ -112,7 +120,11 @@ class AppState extends ChangeNotifier {
   Future<void> _reload({bool cards = false}) async {
     _categories = await _db.categories();
     _movements = await _db.movements();
-    _usedCurrencies = {for (final m in _movements) m.currency};
+    _accounts = await _db.accounts();
+    _transfers = await _db.transfers();
+    // Monedas con datos: las de los movimientos y las de las cuentas.
+    _usedCurrencies = {for (final m in _movements) m.currency, for (final a in _accounts) a.currency};
+    _balances = null;
     if (cards) _cards = await _db.cards();
   }
 
@@ -134,6 +146,7 @@ class AppState extends ChangeNotifier {
           type: t.type,
           amountCents: t.amountCents,
           currency: t.currency,
+          accountId: t.accountId,
           categoryId: t.categoryId,
           label: t.label,
           note: t.note,
@@ -227,6 +240,99 @@ class AppState extends ChangeNotifier {
 
   int usageOf(Category c) => _movements.where((m) => m.categoryId == c.id).length;
 
+  // ---------- Cuentas ----------
+  Account? accountById(int? id) {
+    if (id == null) return null;
+    for (final a in _accounts) {
+      if (a.id == id) return a;
+    }
+    return null;
+  }
+
+  List<Account> accountsOf(Currency c) => _accounts.where((a) => a.currency == c).toList();
+
+  /// Cuenta que se propone al añadir un movimiento: la última usada, o la
+  /// primera de la moneda que se está viendo, o la primera que haya.
+  Account? get suggestedAccount {
+    final last = accountById(_prefs.getInt('lastAccount'));
+    if (last != null) return last;
+    final same = accountsOf(viewCurrency);
+    if (same.isNotEmpty) return same.first;
+    return _accounts.isEmpty ? null : _accounts.first;
+  }
+
+  Future<void> rememberAccount(int id) => _prefs.setInt('lastAccount', id);
+
+  Future<Account> saveAccount(Account a) async {
+    var id = a.id;
+    if (id == null) {
+      id = await _db.insertAccount(a);
+    } else {
+      await _db.updateAccount(a);
+    }
+    await _reload();
+    notifyListeners();
+    return accountById(id)!;
+  }
+
+  /// Borra la cuenta junto con sus movimientos y transferencias.
+  Future<void> deleteAccount(Account a) async {
+    await _db.deleteAccount(a.id!);
+    await _reload();
+    notifyListeners();
+  }
+
+  List<Movement> movementsOf(Account a) => _movements.where((m) => m.accountId == a.id).toList();
+
+  List<Transfer> transfersOf(Account a) =>
+      _transfers.where((t) => t.fromAccountId == a.id || t.toAccountId == a.id).toList();
+
+  DateTime get _endOfToday {
+    final n = _clock();
+    return DateTime(n.year, n.month, n.day, 23, 59, 59);
+  }
+
+  Map<int, int>? _balances;
+  DateTime? _balancesDay;
+
+  /// Saldo actual: saldo inicial + ingresos − gastos ± transferencias hasta hoy
+  /// (lo programado para más adelante todavía no cuenta). Se calculan todos los
+  /// saldos de una pasada y se guardan hasta que cambian los datos o el día.
+  int balanceOf(Account a) {
+    final end = _endOfToday;
+    if (_balances == null || _balancesDay != end) {
+      final map = {for (final acc in _accounts) acc.id!: acc.initialCents};
+      for (final m in _movements) {
+        final id = m.accountId;
+        if (id != null && map.containsKey(id) && !m.date.isAfter(end)) map[id] = map[id]! + m.signedCents;
+      }
+      for (final t in _transfers) {
+        if (t.date.isAfter(end)) continue;
+        if (map.containsKey(t.toAccountId)) map[t.toAccountId] = map[t.toAccountId]! + t.amountTo;
+        if (map.containsKey(t.fromAccountId)) map[t.fromAccountId] = map[t.fromAccountId]! - t.amountFrom;
+      }
+      _balances = map;
+      _balancesDay = end;
+    }
+    return _balances![a.id] ?? a.initialCents;
+  }
+
+  /// Todo lo ahorrado en una moneda (suma de los saldos de sus cuentas).
+  int totalSaved(Currency c) => accountsOf(c).fold(0, (sum, a) => sum + balanceOf(a));
+
+  // ---------- Transferencias ----------
+  Future<void> addTransfer(Transfer t) async {
+    await _db.insertTransfer(t);
+    await _reload();
+    notifyListeners();
+  }
+
+  Future<void> deleteTransfer(Transfer t) async {
+    await _db.deleteTransfer(t.id!);
+    await _reload();
+    notifyListeners();
+  }
+
   // ---------- Tarjetas ----------
   Future<BankCard> saveCard(BankCard c) async {
     var id = c.id;
@@ -267,8 +373,12 @@ class AppState extends ChangeNotifier {
   }
 
   /// Gastos fijos activos de la moneda que se está viendo, por día del mes.
-  List<Movement> get fixedExpenses => scoped
-      .where((m) => m.type == TxType.gasto && m.isRecurring && m.parentId == null && _active(m))
+  List<Movement> get fixedExpenses => fixedExpensesIn(viewCurrency);
+
+  /// Gastos fijos activos de una moneda concreta (el widget usa la principal).
+  List<Movement> fixedExpensesIn(Currency c) => _movements
+      .where((m) =>
+          m.currency == c && m.type == TxType.gasto && m.isRecurring && m.parentId == null && _active(m))
       .toList()
     ..sort((a, b) => a.date.day.compareTo(b.date.day));
 
@@ -325,6 +435,31 @@ class AppState extends ChangeNotifier {
         total(TxType.ingreso, year: year, month: month),
         total(TxType.gasto, year: year, month: month),
       );
+
+  /// Totales de un mes en una moneda concreta, sin importar la que se esté viendo.
+  MonthTotals monthTotalsIn(Currency c, int year, int month) {
+    var inc = 0, exp = 0;
+    for (final m in _movements) {
+      if (m.currency != c || m.date.year != year || m.date.month != month) continue;
+      if (m.type == TxType.ingreso) {
+        inc += m.amountCents;
+      } else {
+        exp += m.amountCents;
+      }
+    }
+    return MonthTotals(year, month, inc, exp);
+  }
+
+  /// Recarga si cambió el día desde la última carga (al volver a la app),
+  /// para registrar los movimientos repetitivos que tocaban.
+  DateTime? _loadedDay;
+
+  Future<void> refreshIfNewDay() async {
+    final n = _clock();
+    final today = DateTime(n.year, n.month, n.day);
+    if (_loadedDay == today) return;
+    await load();
+  }
 
   /// Los últimos [count] meses terminando en el mes actual.
   List<MonthTotals> lastMonths(int count) {

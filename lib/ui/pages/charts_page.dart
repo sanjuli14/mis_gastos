@@ -35,7 +35,7 @@ class _ChartsPageState extends State<ChartsPage> {
         padding: EdgeInsets.zero,
         children: [
           HeaderLayout(
-            headerHeight: 250,
+            headerHeight: 296,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Column(
@@ -60,6 +60,8 @@ class _ChartsPageState extends State<ChartsPage> {
                       ),
                     ],
                   ),
+                  const CurrencySwitcher(),
+                  const SizedBox(height: 10),
                   const Text('BALANCE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.4)),
                   AmountText(inc - exp, size: 42),
                   const SizedBox(height: 14),

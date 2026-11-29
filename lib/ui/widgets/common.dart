@@ -45,7 +45,7 @@ class HeaderLayout extends StatelessWidget {
   }
 }
 
-/// Monto con símbolo voladito y decimales pequeños: ᵖ95.000,96
+/// Monto con decimales pequeños y la moneda detrás: 95.000,96 CUP
 class AmountText extends StatelessWidget {
   const AmountText(
     this.cents, {
@@ -53,6 +53,7 @@ class AmountText extends StatelessWidget {
     this.size = 34,
     this.color = AppColors.carbon,
     this.showSign = false,
+    this.currency,
   });
 
   final int cents;
@@ -60,36 +61,88 @@ class AmountText extends StatelessWidget {
   final Color color;
   final bool showSign;
 
+  /// Moneda a mostrar; por defecto la que se está viendo.
+  final Currency? currency;
+
   @override
   Widget build(BuildContext context) {
-    final currency = context.select<AppState, String>((s) => s.currency);
+    final view = context.select<AppState, Currency>((s) => s.viewCurrency);
+    final cur = currency ?? view;
     final parts = splitAmount(cents);
     final sign = showSign && cents > 0 ? '+' : '';
     return FittedBox(
       fit: BoxFit.scaleDown,
+      child: Text.rich(
+        TextSpan(
+          style: TextStyle(color: color, fontWeight: FontWeight.w700, height: 1.05, letterSpacing: -0.5),
+          children: [
+            TextSpan(text: '$sign${parts.entero}', style: TextStyle(fontSize: size)),
+            TextSpan(text: ',${parts.decimal}', style: TextStyle(fontSize: size * 0.5)),
+            TextSpan(
+              text: '  ${cur.short}',
+              style: TextStyle(fontSize: size * 0.34, fontWeight: FontWeight.w700, letterSpacing: 0.3),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Selector de moneda en forma de píldoras (CUP · USD · EURO · TRANSFERENCIA).
+/// Cambia la moneda que se ve en totales y gráficos.
+class CurrencySwitcher extends StatelessWidget {
+  const CurrencySwitcher({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final used = s.usedCurrencies;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: AppColors.sobrePrimario.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(30),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: EdgeInsets.only(top: size * 0.12, right: 2),
-            child: Text(
-              '$sign$currency',
-              style: TextStyle(color: color, fontSize: size * 0.36, fontWeight: FontWeight.w700),
-            ),
-          ),
-          Text.rich(
-            TextSpan(
-              style: TextStyle(color: color, fontWeight: FontWeight.w700, height: 1.05, letterSpacing: -0.5),
-              children: [
-                TextSpan(text: parts.entero, style: TextStyle(fontSize: size)),
-                TextSpan(
-                  text: ',${parts.decimal}',
-                  style: TextStyle(fontSize: size * 0.5, fontWeight: FontWeight.w700),
+          for (final c in Currency.values)
+            GestureDetector(
+              onTap: () => s.setViewCurrency(c),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: c == s.viewCurrency ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(30),
+                  boxShadow: c == s.viewCurrency
+                      ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 6, offset: const Offset(0, 2))]
+                      : null,
                 ),
-              ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      c.label,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: c == s.viewCurrency ? AppColors.accion : AppColors.sobrePrimario.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    if (used.contains(c) && c != s.viewCurrency) ...[
+                      const SizedBox(width: 4),
+                      Container(
+                        width: 5,
+                        height: 5,
+                        decoration: const BoxDecoration(color: AppColors.accion, shape: BoxShape.circle),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -163,11 +216,11 @@ class HeaderAmount extends StatelessWidget {
   }
 }
 
-/// Texto plano con moneda: "$ 1.234,50".
-String money(BuildContext context, int cents, {bool sign = false}) {
-  final c = context.read<AppState>().currency;
+/// Texto plano con moneda: "1.234,50 CUP".
+String money(BuildContext context, int cents, {bool sign = false, Currency? currency}) {
+  final c = currency ?? context.read<AppState>().viewCurrency;
   final s = sign ? (cents >= 0 ? '+' : '-') : (cents < 0 ? '-' : '');
-  return '$s$c ${formatAmount(cents.abs())}';
+  return '$s${formatAmount(cents.abs())} ${c.short}';
 }
 
 /// Etiqueta de sección pequeña en mayúsculas ("HISTORIAL DE MOVIMIENTOS").
@@ -345,7 +398,7 @@ class MovementTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  money(context, movement.signedCents, sign: true),
+                  money(context, movement.signedCents, sign: true, currency: movement.currency),
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 13,

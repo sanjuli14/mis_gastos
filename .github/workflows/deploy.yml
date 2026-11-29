@@ -3,11 +3,14 @@ name: Deploy (APK firmados a GitHub Release)
 # Publicar siempre es un acto manual: nadie pushea y se encuentra con una
 # versión nueva publicada sin haberla pedido. Por eso sólo workflow_dispatch.
 #
-# El entregable es la Release del repo, con los dos APK (arm64 y 32 bits), los
-# símbolos de ofuscación, version.json y los checksums. La tarjeta "Compartir"
-# de la app enlaza a releases/latest, así que cada release queda descargable
-# al momento. El keystore de release está en 4 secrets y NUNCA se guarda en el
-# repo ni en la release.
+# Entregables:
+# - La Release del repo, con los dos APK (arm64 y 32 bits), los símbolos de
+#   ofuscación, version.json y los checksums. La tarjeta "Compartir" de la app
+#   enlaza a releases/latest, así que cada release queda descargable al momento.
+# - La versión web de la app en GitHub Pages (rama gh-pages), con la misma
+#   versión: https://<usuario>.github.io/<repo>/
+# El keystore de release está en 4 secrets y NUNCA se guarda en el repo ni en
+# la release.
 #
 # La versión y el build salen de pubspec.yaml (version: X.Y.Z+N). El build es
 # el mismo con el que se compila en desarrollo: Android sólo instala encima un
@@ -347,3 +350,83 @@ jobs:
         env:
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/mis-balas-release.jks
         run: rm -f "$ANDROID_KEYSTORE_FILE"
+
+  # Se publica después de la release para que la web y los APK sean la misma versión.
+  pages:
+    name: Publicar web en Pages
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Escritura sólo para empujar la rama gh-pages de este repo.
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      BUILD: ${{ needs.check.outputs.build }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Descargar dependencias
+        run: flutter pub get
+
+      # Pages sirve el sitio en /<repo>/, de ahí el --base-href.
+      # --no-web-resources-cdn incluye CanvasKit en el sitio: sin él la app
+      # descarga el motor de gstatic.com y se queda en blanco si eso falla.
+      - name: Compilar web
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          flutter build web --release \
+            --no-web-resources-cdn \
+            --base-href "/$REPO_NAME/" \
+            --build-name="$VERSION" \
+            --build-number="$BUILD"
+          # SQLite en web necesita estos dos archivos (vienen de web/).
+          for f in sqflite_sw.js sqlite3.wasm canvaskit/canvaskit.wasm; do
+            if [ ! -f "build/web/$f" ]; then
+              echo "::error::Falta build/web/$f; la app web no podría arrancar."
+              exit 1
+            fi
+          done
+          # Sin .nojekyll, Pages ignora carpetas y archivos que empiezan por "_".
+          touch build/web/.nojekyll
+          du -sh build/web
+
+      # Se reemplaza el contenido de gh-pages por la nueva compilación,
+      # manteniendo el historial de la rama.
+      - name: Publicar en gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch gh-pages \
+            "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" pages
+          find pages -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r build/web/. pages/
+          cd pages
+          git add -A
+          if git diff --cached --quiet; then
+            echo "La web no cambió; no hay nada que publicar."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "Web Mis Balas v$VERSION (build $BUILD) desde ${GITHUB_SHA::7}"
+          git push --quiet origin HEAD:gh-pages
+          URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${{ github.event.repository.name }}/"
+          echo "### Web publicada" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "$URL (GitHub Pages tarda un par de minutos en actualizarla)" >> "$GITHUB_STEP_SUMMARY"

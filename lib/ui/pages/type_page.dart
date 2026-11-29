@@ -7,6 +7,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
+import '../widgets/fixed_expenses.dart';
 import 'movement_detail.dart';
 
 /// Pestaña de Ingresos o Gastos: total del año, barras por mes,
@@ -52,11 +53,13 @@ class _TypePageState extends State<TypePage> {
         slivers: [
           SliverToBoxAdapter(
             child: HeaderLayout(
-              headerHeight: 215,
+              headerHeight: 262,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                 child: Column(
                   children: [
+                    const CurrencySwitcher(),
+                    const SizedBox(height: 14),
                     HeaderAmount(
                       label: '${type.plural} $_year',
                       cents: s.total(type, year: _year),
@@ -95,6 +98,11 @@ class _TypePageState extends State<TypePage> {
               ),
             ),
           ),
+          if (!isIncome)
+            const SliverPadding(
+              padding: EdgeInsets.fromLTRB(20, 18, 20, 0),
+              sliver: SliverToBoxAdapter(child: FixedExpensesCard()),
+            ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
             sliver: SliverToBoxAdapter(

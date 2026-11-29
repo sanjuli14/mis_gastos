@@ -19,6 +19,7 @@ class MovementsPage extends StatefulWidget {
 class _MovementsPageState extends State<MovementsPage> {
   final _search = TextEditingController();
   TxType? _type;
+  Currency? _currency;
 
   @override
   void dispose() {
@@ -32,6 +33,7 @@ class _MovementsPageState extends State<MovementsPage> {
     final q = _search.text.trim().toLowerCase();
     final list = s.movements.where((m) {
       if (_type != null && m.type != _type) return false;
+      if (_currency != null && m.currency != _currency) return false;
       if (q.isEmpty) return true;
       final cat = s.categoryById(m.categoryId)?.name.toLowerCase() ?? '';
       return m.label.toLowerCase().contains(q) || cat.contains(q);
@@ -44,9 +46,11 @@ class _MovementsPageState extends State<MovementsPage> {
       final key = monthLong(m.date.year, m.date.month);
       if (key != current) {
         current = key;
-        final net = list
-            .where((x) => x.date.year == m.date.year && x.date.month == m.date.month)
-            .fold<int>(0, (a, x) => a + x.signedCents);
+        // Neto del mes por moneda (no se suman monedas distintas).
+        final net = <Currency, int>{};
+        for (final x in list.where((x) => x.date.year == m.date.year && x.date.month == m.date.month)) {
+          net[x.currency] = (net[x.currency] ?? 0) + x.signedCents;
+        }
         rows.add((key, net));
       }
       rows.add(m);
@@ -81,6 +85,30 @@ class _MovementsPageState extends State<MovementsPage> {
                   ),
                 ),
                 const SizedBox(height: 10),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final c in <Currency?>[null, ...Currency.values])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(c?.label ?? 'Todas las monedas'),
+                            selected: _currency == c,
+                            onSelected: (_) => setState(() => _currency = c),
+                            backgroundColor: Colors.white.withValues(alpha: 0.5),
+                            selectedColor: AppColors.carbon,
+                            labelStyle: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5,
+                              color: _currency == c ? Colors.white : AppColors.carbon,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
                 Row(
                   children: [
                     for (final t in [null, TxType.ingreso, TxType.gasto])
@@ -114,18 +142,24 @@ class _MovementsPageState extends State<MovementsPage> {
                       if (r is Movement) {
                         return MovementTile(movement: r, onTap: () => showMovementDetail(context, r));
                       }
-                      final (label, net) = r as (String, int);
+                      final (label, net) = r as (String, Map<Currency, int>);
                       return SectionTitle(
                         label,
                         trailing: Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: Text(
-                            money(context, net, sign: true),
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                              color: net >= 0 ? AppColors.ingresoTexto : AppColors.gastoTexto,
-                            ),
+                          child: Wrap(
+                            spacing: 8,
+                            children: [
+                              for (final e in net.entries)
+                                Text(
+                                  money(context, e.value, sign: true, currency: e.key),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                    color: e.value >= 0 ? AppColors.ingresoTexto : AppColors.gastoTexto,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       );

@@ -7,6 +7,7 @@ import '../../state/app_state.dart';
 import '../widgets/common.dart';
 import '../widgets/profile_fields.dart';
 import 'bank_page.dart';
+import 'cards_page.dart';
 import 'categories_page.dart';
 import 'share_page.dart';
 
@@ -37,7 +38,7 @@ class SettingsPage extends StatelessWidget {
                     children: [
                       Text(s.userName.isEmpty ? 'Sin nombre' : s.userName,
                           style: const TextStyle(color: AppColors.sobrePrimario, fontSize: 22, fontWeight: FontWeight.w700)),
-                      Text('Moneda: ${s.currency} · ${s.movements.length} movimientos',
+                      Text('Moneda principal: ${s.currency.label} · ${s.movements.length} movimientos',
                           style: TextStyle(color: AppColors.sobrePrimario.withValues(alpha: 0.7), fontSize: 12.5)),
                     ],
                   ),
@@ -49,7 +50,7 @@ class SettingsPage extends StatelessWidget {
           _Tile(
             icon: Icons.person_outline,
             title: 'Perfil y moneda',
-            subtitle: 'Nombre, foto o avatar y moneda',
+            subtitle: 'Nombre, foto o avatar y moneda principal',
             onTap: () => _editProfile(context),
           ),
           _Tile(
@@ -57,6 +58,12 @@ class SettingsPage extends StatelessWidget {
             title: 'Categorías',
             subtitle: '${s.categories.length} categorías',
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CategoriesPage())),
+          ),
+          _Tile(
+            icon: Icons.credit_card_rounded,
+            title: 'Mis tarjetas',
+            subtitle: s.cards.isEmpty ? 'Guarda el número y el QR de tus tarjetas' : '${s.cards.length} guardadas',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CardsListPage())),
           ),
           _Tile(
             icon: Icons.account_balance_outlined,
@@ -74,7 +81,7 @@ class SettingsPage extends StatelessWidget {
           _Tile(
             icon: Icons.upload_outlined,
             title: 'Copiar respaldo',
-            subtitle: 'Copia todos tus datos al portapapeles para guardarlos',
+            subtitle: 'Copia todos tus datos (también tus tarjetas y QR) al portapapeles. Guárdalo en un lugar privado',
             onTap: () => _export(context),
           ),
           _Tile(

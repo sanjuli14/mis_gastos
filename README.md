@@ -9,10 +9,14 @@ App de control de ingresos y gastos. 100 % local: SQLite en el teléfono, sin in
 - `mis-balas.apk`: la mayoría de teléfonos (64 bits).
 - `mis-balas-32bits.apk`: teléfonos antiguos si el anterior no instala.
 
+## Versión web
+
+[sanjuli14.github.io/mis_gastos](https://sanjuli14.github.io/mis_gastos/): los datos se guardan solo en ese navegador. Funciones del teléfono como marcar códigos USSD no están disponibles en la web.
+
 ## Publicar una versión
 
 1. Sube la versión en `pubspec.yaml` (`version: X.Y.Z+N`, el build `N` siempre mayor) y en `lib/core/app_info.dart`.
-2. En GitHub: **Actions → Deploy → Run workflow** sobre `main`.
+2. En GitHub: **Actions → Deploy → Run workflow** sobre `main`. Publica la Release con los APK y después la web en GitHub Pages (rama `gh-pages`).
 
 El workflow firma con el keystore guardado en los secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`.
 

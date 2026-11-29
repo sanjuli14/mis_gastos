@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 enum TxType {
@@ -6,6 +8,25 @@ enum TxType {
 
   String get label => this == TxType.ingreso ? 'Ingreso' : 'Gasto';
   String get plural => this == TxType.ingreso ? 'Ingresos' : 'Gastos';
+}
+
+/// Monedas de la app (sin símbolos, solo su nombre).
+enum Currency {
+  cup('CUP', 'CUP'),
+  usd('USD', 'USD'),
+  eur('EURO', 'EURO'),
+  transf('TRANSFERENCIA', 'TRANSF.');
+
+  const Currency(this.label, this.short);
+
+  /// Nombre completo para selectores ("TRANSFERENCIA").
+  final String label;
+
+  /// Nombre corto para mostrar junto a los montos ("TRANSF.").
+  final String short;
+
+  static Currency fromName(String? n) =>
+      Currency.values.firstWhere((c) => c.name == n, orElse: () => Currency.cup);
 }
 
 enum Repeat {
@@ -126,6 +147,7 @@ class Movement {
   final int? id;
   final TxType type;
   final int amountCents;
+  final Currency currency;
   final int? categoryId;
   final String label;
   final String note;
@@ -140,6 +162,7 @@ class Movement {
     this.id,
     required this.type,
     required this.amountCents,
+    this.currency = Currency.cup,
     required this.categoryId,
     required this.label,
     this.note = '',
@@ -158,6 +181,7 @@ class Movement {
     int? id,
     TxType? type,
     int? amountCents,
+    Currency? currency,
     int? categoryId,
     String? label,
     String? note,
@@ -172,6 +196,7 @@ class Movement {
         id: id ?? this.id,
         type: type ?? this.type,
         amountCents: amountCents ?? this.amountCents,
+        currency: currency ?? this.currency,
         categoryId: categoryId ?? this.categoryId,
         label: label ?? this.label,
         note: note ?? this.note,
@@ -187,6 +212,7 @@ class Movement {
         if (id != null) 'id': id,
         'type': type.name,
         'amount_cents': amountCents,
+        'currency': currency.name,
         'category_id': categoryId,
         'label': label,
         'note': note,
@@ -204,6 +230,7 @@ class Movement {
         id: m['id'] as int,
         type: TxType.values.byName(m['type'] as String),
         amountCents: m['amount_cents'] as int,
+        currency: Currency.fromName(m['currency'] as String?),
         categoryId: m['category_id'] as int?,
         label: (m['label'] as String?) ?? '',
         note: (m['note'] as String?) ?? '',
@@ -213,5 +240,75 @@ class Movement {
         repeatEnd: _d(m['repeat_end']),
         parentId: m['parent_id'] as int?,
         lastGenerated: _d(m['last_generated']),
+      );
+}
+
+/// Bancos con los que se puede guardar una tarjeta.
+const cardBanks = ['BANMET', 'BPA', 'BANDEC', 'Otro'];
+
+/// Tarjeta bancaria guardada: número, datos y QR (todo local).
+class BankCard {
+  final int? id;
+  final String alias;
+  final String bank;
+  final String number;
+  final String phone;
+  final int color;
+
+  /// Imagen del QR (p. ej. captura del QR de Transfermóvil), o null.
+  final Uint8List? qr;
+  final DateTime createdAt;
+
+  const BankCard({
+    this.id,
+    required this.alias,
+    required this.bank,
+    required this.number,
+    this.phone = '',
+    required this.color,
+    this.qr,
+    required this.createdAt,
+  });
+
+  Color get colorValue => Color(color);
+
+  /// "9200 1234 5678 9012"
+  String get formattedNumber => number.replaceAllMapped(RegExp(r'.{1,4}'), (m) => '${m[0]} ').trim();
+
+  /// "•••• 9012"
+  String get maskedNumber => number.length < 4 ? number : '•••• ${number.substring(number.length - 4)}';
+
+  BankCard copyWith({String? alias, String? bank, String? number, String? phone, int? color, Uint8List? qr, bool clearQr = false}) =>
+      BankCard(
+        id: id,
+        alias: alias ?? this.alias,
+        bank: bank ?? this.bank,
+        number: number ?? this.number,
+        phone: phone ?? this.phone,
+        color: color ?? this.color,
+        qr: clearQr ? null : (qr ?? this.qr),
+        createdAt: createdAt,
+      );
+
+  Map<String, Object?> toMap() => {
+        if (id != null) 'id': id,
+        'alias': alias,
+        'bank': bank,
+        'number': number,
+        'phone': phone,
+        'color': color,
+        'qr': qr,
+        'created_at': createdAt.millisecondsSinceEpoch,
+      };
+
+  factory BankCard.fromMap(Map<String, Object?> m) => BankCard(
+        id: m['id'] as int,
+        alias: m['alias'] as String,
+        bank: m['bank'] as String,
+        number: m['number'] as String,
+        phone: (m['phone'] as String?) ?? '',
+        color: m['color'] as int,
+        qr: m['qr'] as Uint8List?,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
       );
 }

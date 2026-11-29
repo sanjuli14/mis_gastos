@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -8,7 +10,7 @@ class AppDatabase {
   AppDatabase._(this.db);
   final Database db;
 
-  static const _version = 3;
+  static const _version = 4;
 
   static Future<AppDatabase> open({String? path, DatabaseFactory? factory}) async {
     final f = factory ?? databaseFactory;
@@ -21,6 +23,11 @@ class AppDatabase {
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onUpgrade: (db, oldV, newV) async {
           if (oldV < 3) await _migrateColors(db);
+          if (oldV < 4) {
+            // v4: moneda por movimiento (los anteriores quedan en CUP) y tarjetas.
+            await db.execute("ALTER TABLE movements ADD COLUMN currency TEXT NOT NULL DEFAULT 'cup'");
+            await _createCards(db);
+          }
         },
         onCreate: (db, _) async {
           await db.execute('''
@@ -36,6 +43,7 @@ class AppDatabase {
               id INTEGER PRIMARY KEY AUTOINCREMENT,
               type TEXT NOT NULL,
               amount_cents INTEGER NOT NULL,
+              currency TEXT NOT NULL DEFAULT 'cup',
               category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
               label TEXT NOT NULL DEFAULT '',
               note TEXT NOT NULL DEFAULT '',
@@ -47,6 +55,7 @@ class AppDatabase {
               last_generated INTEGER
             )''');
           await db.execute('CREATE INDEX idx_mov_date ON movements(date)');
+          await _createCards(db);
           await _seedCategories(db);
         },
       ),
@@ -60,6 +69,30 @@ class AppDatabase {
     final cases = _oldToNewColor.entries.map((e) => 'WHEN ${e.key} THEN ${e.value}').join(' ');
     await db.execute('UPDATE categories SET color = CASE color $cases ELSE color END');
   }
+
+  static Future<void> _createCards(DatabaseExecutor db) => db.execute('''
+        CREATE TABLE cards(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          alias TEXT NOT NULL,
+          bank TEXT NOT NULL,
+          number TEXT NOT NULL,
+          phone TEXT NOT NULL DEFAULT '',
+          color INTEGER NOT NULL,
+          qr BLOB,
+          created_at INTEGER NOT NULL
+        )''');
+
+  // ---------- Tarjetas ----------
+  Future<List<BankCard>> cards() async {
+    final rows = await db.query('cards', orderBy: 'created_at');
+    return rows.map(BankCard.fromMap).toList();
+  }
+
+  Future<int> insertCard(BankCard c) => db.insert('cards', c.toMap());
+
+  Future<void> updateCard(BankCard c) => db.update('cards', c.toMap(), where: 'id = ?', whereArgs: [c.id]);
+
+  Future<void> deleteCard(int id) => db.delete('cards', where: 'id = ?', whereArgs: [id]);
 
   static Future<void> _seedCategories(DatabaseExecutor db) async {
     for (final c in defaultCategories) {
@@ -106,6 +139,11 @@ class AppDatabase {
         'exported_at': DateTime.now().toIso8601String(),
         'categories': await db.query('categories'),
         'movements': await db.query('movements'),
+        // El QR es binario: va en base64 dentro del JSON.
+        'cards': [
+          for (final c in await db.query('cards'))
+            {...c, 'qr': c['qr'] == null ? null : base64Encode(c['qr']! as List<int>)},
+        ],
       };
 
   Future<void> importAll(Map<String, dynamic> data) async {
@@ -114,9 +152,15 @@ class AppDatabase {
     }
     final cats = (data['categories'] as List).cast<Map<String, dynamic>>();
     final movs = (data['movements'] as List).cast<Map<String, dynamic>>();
+    final cards = ((data['cards'] as List?) ?? const []).cast<Map<String, dynamic>>();
     await db.transaction((tx) async {
       await tx.delete('movements');
       await tx.delete('categories');
+      await tx.delete('cards');
+      for (final c in cards) {
+        final qr = c['qr'] as String?;
+        await tx.insert('cards', {...c, 'qr': qr == null ? null : base64Decode(qr)});
+      }
       for (final c in cats) {
         await tx.insert('categories', Map<String, Object?>.from(c));
       }
@@ -132,6 +176,7 @@ class AppDatabase {
   }
 
   Future<void> wipe() => db.transaction((tx) async {
+        await tx.delete('cards');
         await tx.delete('movements');
         await tx.delete('categories');
         await _seedCategories(tx);

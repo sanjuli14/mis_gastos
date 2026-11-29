@@ -53,7 +53,9 @@ void main() {
     expect(find.text('80.000'), findsOneWidget);
 
     // Sin categoría: al tocar Añadir se abre el selector y, al elegir, se guarda directo.
-    await tester.tap(find.widgetWithText(FilledButton, 'Añadir ingreso'));
+    final addButton = find.widgetWithText(FilledButton, 'Añadir ingreso');
+    await tester.scrollUntilVisible(addButton, 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(addButton);
     await settle(tester);
     await tester.tap(find.text('Freelance'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));

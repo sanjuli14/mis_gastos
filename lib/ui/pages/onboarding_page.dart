@@ -1,9 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme.dart';
+import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../widgets/profile_fields.dart';
 
@@ -17,7 +19,7 @@ class OnboardingPage extends StatefulWidget {
 
 class _OnboardingPageState extends State<OnboardingPage> {
   final _name = TextEditingController();
-  String _currency = r'$';
+  Currency _currency = Currency.cup;
   String _avatar = 'cara';
   Uint8List? _photo;
 
@@ -49,7 +51,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Controla tus ingresos y gastos.\nTodo se guarda en tu teléfono, sin internet.',
+              kIsWeb
+                  ? 'Controla tus ingresos y gastos.\nTodo se guarda en este navegador, sin cuentas.'
+                  : 'Controla tus ingresos y gastos.\nTodo se guarda en tu teléfono, sin internet.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.sobrePrimario.withValues(alpha: 0.75), fontSize: 15),
             ),

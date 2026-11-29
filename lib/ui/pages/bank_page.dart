@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme.dart';
 import '../../data/ussd_codes.dart';
 import '../widgets/common.dart';
+import 'cards_page.dart';
 
 const _ussd = MethodChannel('mis_balas/ussd');
 
@@ -98,6 +99,7 @@ class BankPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
+          const CardsSection(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
             child: ChartCard(

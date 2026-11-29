@@ -13,9 +13,12 @@ import 'success_page.dart';
 
 /// Añadir o editar un ingreso/gasto.
 class MovementFormPage extends StatefulWidget {
-  const MovementFormPage({super.key, required this.type, this.editing});
+  const MovementFormPage({super.key, required this.type, this.editing, this.fixed = false});
   final TxType type;
   final Movement? editing;
+
+  /// Alta de un gasto fijo: viene con "Repetir: cada mes".
+  final bool fixed;
 
   @override
   State<MovementFormPage> createState() => _MovementFormPageState();
@@ -26,6 +29,7 @@ class _MovementFormPageState extends State<MovementFormPage> {
   late final TextEditingController _label;
   final _labelFocus = FocusNode();
   int? _categoryId;
+  late Currency _currency;
   late DateTime _date;
   Repeat _repeat = Repeat.never;
   DateTime? _repeatEnd;
@@ -42,9 +46,10 @@ class _MovementFormPageState extends State<MovementFormPage> {
     _amount = e == null ? '' : amountToInput(e.amountCents);
     _label = TextEditingController(text: e?.label ?? '');
     _categoryId = e?.categoryId;
+    _currency = e?.currency ?? context.read<AppState>().viewCurrency;
     final n = DateTime.now();
     _date = e?.date ?? DateTime(n.year, n.month, n.day);
-    _repeat = e?.repeat ?? Repeat.never;
+    _repeat = e?.repeat ?? (widget.fixed ? Repeat.monthly : Repeat.never);
     _repeatEnd = e?.repeatEnd;
     _keypad = e == null;
     _labelFocus.addListener(() {
@@ -200,6 +205,7 @@ class _MovementFormPageState extends State<MovementFormPage> {
       id: widget.editing?.id,
       type: widget.type,
       amountCents: cents,
+      currency: _currency,
       categoryId: _categoryId,
       label: _label.text.trim(),
       note: widget.editing?.note ?? '',
@@ -236,7 +242,9 @@ class _MovementFormPageState extends State<MovementFormPage> {
     final cat = state.categoryById(_categoryId);
     final title = _isEdit
         ? 'Editar ${widget.type.label.toLowerCase()}'
-        : 'Añadir ${widget.type.label.toLowerCase()}';
+        : widget.fixed
+            ? 'Añadir gasto fijo'
+            : 'Añadir ${widget.type.label.toLowerCase()}';
     const accent = AppColors.accion;
 
     return Scaffold(
@@ -271,13 +279,8 @@ class _MovementFormPageState extends State<MovementFormPage> {
                       fit: BoxFit.scaleDown,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 10, right: 10),
-                            child: Text(state.currency,
-                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.carbon)),
-                          ),
                           Text(
                             _displayAmount,
                             style: TextStyle(
@@ -287,11 +290,18 @@ class _MovementFormPageState extends State<MovementFormPage> {
                             ),
                           ),
                           if (_keypad) _Caret(color: accent),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 10, bottom: 10),
+                            child: Text(_currency.short,
+                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.accion)),
+                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
+                const SizedBox(height: 14),
+                _CurrencyPicker(value: _currency, onChanged: (c) => setState(() => _currency = c)),
                 const SizedBox(height: 26),
                 const Center(child: Text('Añade una etiqueta', style: TextStyle(color: AppColors.tenue, fontSize: 13))),
                 TextField(
@@ -451,6 +461,36 @@ class _OptionRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Elección de la moneda del movimiento.
+class _CurrencyPicker extends StatelessWidget {
+  const _CurrencyPicker({required this.value, required this.onChanged});
+  final Currency value;
+  final ValueChanged<Currency> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final c in Currency.values)
+          ChoiceChip(
+            label: Text(c.label),
+            selected: c == value,
+            onSelected: (_) => onChanged(c),
+            selectedColor: AppColors.accion,
+            labelStyle: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 12.5,
+              color: c == value ? Colors.white : AppColors.carbon,
+            ),
+          ),
+      ],
     );
   }
 }

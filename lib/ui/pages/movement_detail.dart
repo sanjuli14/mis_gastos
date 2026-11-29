@@ -41,9 +41,10 @@ class _Detail extends StatelessWidget {
             Text(m.label.isNotEmpty ? m.label : (cat?.name ?? m.type.label),
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            AmountText(m.signedCents, size: 32, showSign: true, color: isIncome ? AppColors.ingresoTexto : AppColors.gastoTexto),
+            AmountText(m.signedCents, size: 32, showSign: true, currency: m.currency, color: isIncome ? AppColors.ingresoTexto : AppColors.gastoTexto),
             const SizedBox(height: 16),
             _row('Tipo', m.type.label),
+            _row('Moneda', m.currency.label),
             _row('Categoría', cat?.name ?? 'Sin categoría'),
             _row('Fecha', formatDate(m.date)),
             if (template != null) ...[

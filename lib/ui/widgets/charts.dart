@@ -113,7 +113,7 @@ class ComparisonBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currency = context.select<AppState, String>((s) => s.currency);
+    final currency = context.select<AppState, String>((s) => s.viewCurrency.short);
     final maxV = months.fold<int>(0, (a, m) => math.max(a, math.max(m.ingresos, m.gastos))) / 100;
     final top = _niceMax(maxV);
     final rodW = months.length > 6 ? 3.5 : 5.0;
@@ -133,7 +133,7 @@ class ComparisonBarChart extends StatelessWidget {
               alignment: BarChartAlignment.spaceAround,
               barTouchData: BarTouchData(
                 touchTooltipData: _tooltip((rod, ri) =>
-                    '${ri == 0 ? 'Ingresos' : 'Gastos'}\n$currency ${formatAmount((rod.toY * 100).round())}'),
+                    '${ri == 0 ? 'Ingresos' : 'Gastos'}\n${formatAmount((rod.toY * 100).round())} $currency'),
               ),
               barGroups: [
                 for (var i = 0; i < months.length; i++)
@@ -191,7 +191,7 @@ class SingleBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currency = context.select<AppState, String>((s) => s.currency);
+    final currency = context.select<AppState, String>((s) => s.viewCurrency.short);
     int value(MonthTotals m) => type == TxType.ingreso ? m.ingresos : m.gastos;
     final maxV = months.fold<int>(0, (a, m) => math.max(a, value(m))) / 100;
     final top = _niceMax(maxV);
@@ -220,7 +220,7 @@ class SingleBarChart extends StatelessWidget {
                 onMonthTap!(r!.spot!.touchedBarGroupIndex);
               }
             },
-            touchTooltipData: _tooltip((rod, _) => '$currency ${formatAmount((rod.toY * 100).round())}'),
+            touchTooltipData: _tooltip((rod, _) => '${formatAmount((rod.toY * 100).round())} $currency'),
           ),
           barGroups: [
             for (var i = 0; i < months.length; i++)
@@ -358,7 +358,7 @@ class BalanceLineChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currency = context.select<AppState, String>((s) => s.currency);
+    final currency = context.select<AppState, String>((s) => s.viewCurrency.short);
     final values = <double>[];
     var acc = 0;
     for (final m in months) {
@@ -383,7 +383,7 @@ class BalanceLineChart extends StatelessWidget {
               getTooltipColor: (_) => AppColors.carbon,
               getTooltipItems: (spots) => spots
                   .map((s) => LineTooltipItem(
-                        '$currency ${formatAmount((s.y * 100).round())}',
+                        '${formatAmount((s.y * 100).round())} $currency',
                         const TextStyle(fontFamily: appFont, color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
                       ))
                   .toList(),

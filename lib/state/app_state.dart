@@ -32,16 +32,37 @@ class AppState extends ChangeNotifier {
 
   List<Movement> _movements = [];
   List<Category> _categories = [];
+  List<BankCard> _cards = [];
   bool _loaded = false;
 
   bool get loaded => _loaded;
   List<Movement> get movements => _movements;
   List<Category> get categories => _categories;
+  List<BankCard> get cards => _cards;
   DateTime get now => _clock();
 
   // ---------- Ajustes ----------
   String get userName => _prefs.getString('userName') ?? '';
-  String get currency => _prefs.getString('currency') ?? r'$';
+  /// Moneda por defecto para movimientos nuevos.
+  Currency get currency => _legacyCurrency(_prefs.getString('currency'));
+
+  /// Versiones anteriores guardaban un símbolo ("\$", "€"…): se convierte.
+  static Currency _legacyCurrency(String? v) => switch (v) {
+        null => Currency.cup,
+        '€' => Currency.eur,
+        _ => Currency.values.any((c) => c.name == v) ? Currency.fromName(v) : Currency.cup,
+      };
+
+  Currency? _view;
+
+  /// Moneda que se está viendo en totales y gráficos (no se mezclan monedas).
+  Currency get viewCurrency => _view ?? currency;
+
+  void setViewCurrency(Currency c) {
+    if (c == viewCurrency) return;
+    _view = c;
+    notifyListeners();
+  }
   String get avatar => _prefs.getString('avatar') ?? 'cara';
   bool get onboarded => _prefs.getBool('onboarded') ?? false;
 
@@ -63,9 +84,12 @@ class AppState extends ChangeNotifier {
     return _photoCache;
   }
 
-  Future<void> saveProfile({String? name, String? currency, String? avatar, Uint8List? photo}) async {
+  Future<void> saveProfile({String? name, Currency? currency, String? avatar, Uint8List? photo}) async {
     if (name != null) await _prefs.setString('userName', name.trim());
-    if (currency != null) await _prefs.setString('currency', currency.trim());
+    if (currency != null) {
+      await _prefs.setString('currency', currency.name);
+      _view = currency;
+    }
     if (photo != null) await _prefs.setString('avatarPhoto', base64Encode(photo));
     if (avatar != null) {
       await _prefs.setString('avatar', avatar);
@@ -78,14 +102,18 @@ class AppState extends ChangeNotifier {
   // ---------- Carga ----------
   Future<void> load() async {
     await generateRecurring();
-    await _reload();
+    await _reload(cards: true);
     _loaded = true;
     notifyListeners();
   }
 
-  Future<void> _reload() async {
+  /// Recarga categorías y movimientos. Las tarjetas (con sus QR, que pesan)
+  /// solo se recargan cuando cambian ellas o todo el conjunto de datos.
+  Future<void> _reload({bool cards = false}) async {
     _categories = await _db.categories();
     _movements = await _db.movements();
+    _usedCurrencies = {for (final m in _movements) m.currency};
+    if (cards) _cards = await _db.cards();
   }
 
   /// Crea las ocurrencias pendientes de los movimientos repetitivos
@@ -105,6 +133,7 @@ class AppState extends ChangeNotifier {
         await _db.insertMovement(Movement(
           type: t.type,
           amountCents: t.amountCents,
+          currency: t.currency,
           categoryId: t.categoryId,
           label: t.label,
           note: t.note,
@@ -198,17 +227,97 @@ class AppState extends ChangeNotifier {
 
   int usageOf(Category c) => _movements.where((m) => m.categoryId == c.id).length;
 
+  // ---------- Tarjetas ----------
+  Future<BankCard> saveCard(BankCard c) async {
+    var id = c.id;
+    if (id == null) {
+      id = await _db.insertCard(c);
+    } else {
+      await _db.updateCard(c);
+    }
+    await _reload(cards: true);
+    notifyListeners();
+    return _cards.firstWhere((x) => x.id == id);
+  }
+
+  Future<void> deleteCard(BankCard c) async {
+    await _db.deleteCard(c.id!);
+    await _reload(cards: true);
+    notifyListeners();
+  }
+
   // ---------- Cálculos ----------
+  // Todos los cálculos usan solo la moneda que se está viendo.
   bool _inPeriod(DateTime d, int year, int? month) =>
       d.year == year && (month == null || d.month == month);
 
-  Iterable<Movement> inPeriod({TxType? type, required int year, int? month}) => _movements
+  /// Movimientos de la moneda que se está viendo.
+  Iterable<Movement> get scoped => _movements.where((m) => m.currency == viewCurrency);
+
+  Iterable<Movement> inPeriod({TxType? type, required int year, int? month}) => scoped
       .where((m) => (type == null || m.type == type) && _inPeriod(m.date, year, month));
+
+  // ---------- Gastos fijos ----------
+  // Un gasto fijo es un gasto que se repite (la plantilla de la serie) y sigue activo.
+
+  bool _active(Movement t) {
+    final n = _clock();
+    // Una serie que termina hoy (p. ej. al pulsar "Detener") ya no es un gasto fijo.
+    return t.repeatEnd == null || t.repeatEnd!.isAfter(DateTime(n.year, n.month, n.day));
+  }
+
+  /// Gastos fijos activos de la moneda que se está viendo, por día del mes.
+  List<Movement> get fixedExpenses => scoped
+      .where((m) => m.type == TxType.gasto && m.isRecurring && m.parentId == null && _active(m))
+      .toList()
+    ..sort((a, b) => a.date.day.compareTo(b.date.day));
+
+  /// Lo que cuesta al mes un gasto fijo (si no es mensual, su equivalente).
+  int monthlyEquivalent(Movement t) => switch (t.repeat) {
+        Repeat.never => 0,
+        Repeat.daily => (t.amountCents * 365 / 12).round(),
+        Repeat.weekly => (t.amountCents * 52 / 12).round(),
+        Repeat.biweekly => (t.amountCents * 26 / 12).round(),
+        Repeat.monthly => t.amountCents,
+        Repeat.yearly => (t.amountCents / 12).round(),
+      };
+
+  int get fixedMonthlyTotal => fixedExpenses.fold(0, (a, t) => a + monthlyEquivalent(t));
+
+  /// Si la serie ya tiene un movimiento registrado en el mes actual con fecha
+  /// de hoy o anterior (uno con fecha futura todavía no cuenta como registrado).
+  bool registeredThisMonth(Movement t) {
+    final n = _clock();
+    final endOfToday = DateTime(n.year, n.month, n.day, 23, 59, 59);
+    return _movements.any((m) =>
+        (m.id == t.id || m.parentId == t.id) &&
+        m.date.year == n.year &&
+        m.date.month == n.month &&
+        !m.date.isAfter(endOfToday));
+  }
+
+  /// Próxima fecha en que se registrará la serie (null si ya terminó).
+  DateTime? nextDate(Movement t) {
+    final n = _clock();
+    final today = DateTime(n.year, n.month, n.day);
+    var d = t.date;
+    var guard = 0;
+    while (!d.isAfter(today) && guard++ < 5000) {
+      d = t.repeat.next(d, t.date);
+    }
+    if (t.repeatEnd != null && d.isAfter(t.repeatEnd!)) return null;
+    return d;
+  }
+
+  Set<Currency> _usedCurrencies = {};
+
+  /// Monedas que tienen al menos un movimiento (se calcula al recargar).
+  Set<Currency> get usedCurrencies => _usedCurrencies;
 
   int total(TxType type, {required int year, int? month}) =>
       inPeriod(type: type, year: year, month: month).fold(0, (a, m) => a + m.amountCents);
 
-  int get balanceTotal => _movements.fold(0, (a, m) => a + m.signedCents);
+  int get balanceTotal => scoped.fold(0, (a, m) => a + m.signedCents);
 
   MonthTotals monthTotals(int year, int month) => MonthTotals(
         year,
@@ -241,7 +350,7 @@ class AppState extends ChangeNotifier {
 
   DateTime? lastUpdated(TxType type) {
     DateTime? last;
-    for (final m in _movements.where((m) => m.type == type)) {
+    for (final m in scoped.where((m) => m.type == type)) {
       if (last == null || m.createdAt.isAfter(last)) last = m.createdAt;
     }
     return last;
@@ -260,13 +369,13 @@ class AppState extends ChangeNotifier {
     final data = jsonDecode(text) as Map<String, dynamic>;
     await _db.importAll(data);
     await generateRecurring();
-    await _reload();
+    await _reload(cards: true);
     notifyListeners();
   }
 
   Future<void> wipeAll() async {
     await _db.wipe();
-    await _reload();
+    await _reload(cards: true);
     notifyListeners();
   }
 }

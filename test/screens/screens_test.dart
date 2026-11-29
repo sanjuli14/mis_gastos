@@ -13,6 +13,7 @@ import 'package:mis_balas/data/database.dart';
 import 'package:mis_balas/data/models.dart';
 import 'package:mis_balas/main.dart';
 import 'package:mis_balas/ui/pages/bank_page.dart';
+import 'package:mis_balas/ui/pages/cards_page.dart';
 import 'package:mis_balas/ui/pages/settings_page.dart';
 import 'package:mis_balas/ui/pages/share_page.dart';
 import 'package:mis_balas/state/app_state.dart';
@@ -52,6 +53,19 @@ void main() {
       final inc = state.categoriesOf(TxType.ingreso);
       final exp = state.categoriesOf(TxType.gasto);
       final n = DateTime.now();
+      await state.saveCard(BankCard(
+          alias: 'Sueldo CUP', bank: 'BANMET', number: '9200123456781234', phone: '55512345',
+          color: 0xFF463AF9, createdAt: n));
+      await state.saveCard(BankCard(
+          alias: 'Ahorro USD', bank: 'BPA', number: '9225000011112222', color: 0xFFDF8D4B, createdAt: n));
+      await state.addMovement(Movement(type: TxType.gasto, amountCents: 350000, categoryId: exp[0].id,
+          label: 'Alquiler', date: DateTime(n.year, n.month - 3, 5), createdAt: n, repeat: Repeat.monthly));
+      await state.addMovement(Movement(type: TxType.gasto, amountCents: 45000, categoryId: exp[6].id,
+          label: 'Corriente', date: DateTime(n.year, n.month - 3, 15), createdAt: n, repeat: Repeat.monthly));
+      await state.addMovement(Movement(type: TxType.gasto, amountCents: 90000, categoryId: exp[6].id,
+          label: 'Internet Nauta', date: DateTime(n.year, n.month - 3, 30), createdAt: n, repeat: Repeat.monthly));
+      await state.addMovement(Movement(type: TxType.ingreso, amountCents: 25000, currency: Currency.usd,
+          categoryId: inc[1].id, label: 'Remesa', date: DateTime(n.year, n.month, 3), createdAt: n));
       for (var i = 0; i < 6; i++) {
         final d = DateTime(n.year, n.month - i, 5);
         await state.addMovement(Movement(type: TxType.ingreso, amountCents: 8000000 + i * 730000, categoryId: inc[4].id, label: 'Quincena', date: d, createdAt: n));
@@ -80,6 +94,10 @@ void main() {
     await shot('1_inicio');
     await tester.tap(find.byTooltip('Banca móvil'));
     await shot('0_banca');
+    await tester.tap(find.text('SUELDO CUP').first);
+    await shot('c_tarjeta');
+    Navigator.of(tester.element(find.byType(CardDetailPage))).pop();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(BankPage), findsOneWidget);
     Navigator.of(tester.element(find.byType(BankPage))).pop();
     await shot('1_inicio');
@@ -87,6 +105,9 @@ void main() {
     await shot('2_ingresos');
     await tester.tap(find.text('Gastos').last);
     await shot('3_gastos');
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -520));
+    await shot('3b_gastos_fijos');
+    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 520));
     await tester.tap(find.text('Gráficos').last);
     await shot('4_graficos');
     await tester.tap(find.text('Inicio').last);

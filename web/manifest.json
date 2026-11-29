@@ -1,11 +1,11 @@
 {
-    "name": "mis_balas",
-    "short_name": "mis_balas",
+    "name": "Mis Balas",
+    "short_name": "Mis Balas",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#FFFFFF",
+    "background_color": "#DBD8CD",
     "theme_color": "#DBD8CD",
-    "description": "A new Flutter project.",
+    "description": "Controla tus ingresos y gastos. Tus datos se guardan solo en este navegador.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
@@ -31,5 +31,6 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "lang": "es"
 }

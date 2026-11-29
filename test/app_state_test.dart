@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mis_balas/core/format.dart';
@@ -103,5 +105,112 @@ void main() {
     await state.importJson(json);
     expect(state.movements.single.amountCents, 4200);
     expect(state.categoryById(state.movements.single.categoryId)?.name, cat.name);
+  });
+
+  test('los totales no mezclan monedas y se elige cuál ver', () async {
+    final cat = state.categoriesOf(TxType.ingreso).first;
+    await state.addMovement(Movement(
+        type: TxType.ingreso, amountCents: 100000, currency: Currency.cup, categoryId: cat.id, label: '',
+        date: DateTime(2026, 5, 2), createdAt: today));
+    await state.addMovement(Movement(
+        type: TxType.ingreso, amountCents: 5000, currency: Currency.usd, categoryId: cat.id, label: '',
+        date: DateTime(2026, 5, 3), createdAt: today));
+
+    expect(state.viewCurrency, Currency.cup);
+    expect(state.total(TxType.ingreso, year: 2026), 100000);
+    state.setViewCurrency(Currency.usd);
+    expect(state.total(TxType.ingreso, year: 2026), 5000);
+    expect(state.usedCurrencies, {Currency.cup, Currency.usd});
+    // La moneda viaja en el respaldo.
+    final json = await state.exportJson();
+    await state.importJson(json);
+    expect(state.movements.map((m) => m.currency).toSet(), {Currency.cup, Currency.usd});
+  });
+
+  test('el símbolo de moneda de versiones viejas pasa a CUP', () async {
+    SharedPreferences.setMockInitialValues({'currency': r'$'});
+    final db = await AppDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfiNoIsolate);
+    final s = AppState(db, await SharedPreferences.getInstance(), clock: () => today);
+    expect(s.currency, Currency.cup);
+    await s.saveProfile(currency: Currency.eur);
+    expect(s.currency, Currency.eur);
+    expect(s.viewCurrency, Currency.eur);
+  });
+
+  test('tarjetas: guardar, editar, respaldo con QR y borrar', () async {
+    final qr = Uint8List.fromList(List.generate(64, (i) => i));
+    var c = await state.saveCard(BankCard(
+      alias: 'Sueldo', bank: 'BANMET', number: '9200123412341234', phone: '55555555',
+      color: 0xFF463AF9, qr: qr, createdAt: today,
+    ));
+    expect(c.formattedNumber, '9200 1234 1234 1234');
+    expect(c.maskedNumber, '•••• 1234');
+    c = await state.saveCard(c.copyWith(alias: 'Sueldo CUP'));
+    expect(state.cards.single.alias, 'Sueldo CUP');
+
+    final json = await state.exportJson();
+    await state.wipeAll();
+    expect(state.cards, isEmpty);
+    await state.importJson(json);
+    expect(state.cards.single.qr, qr);
+
+    await state.deleteCard(state.cards.single);
+    expect(state.cards, isEmpty);
+  });
+
+  test('gastos fijos: total al mes, registrado este mes y próximo', () async {
+    // Hoy es 20 de mayo de 2026.
+    final cat = state.categoriesOf(TxType.gasto).first;
+    final alquiler = await state.addMovement(Movement(
+        type: TxType.gasto, amountCents: 300000, categoryId: cat.id, label: 'Alquiler',
+        date: DateTime(2026, 1, 5), createdAt: today, repeat: Repeat.monthly));
+    final internet = await state.addMovement(Movement(
+        type: TxType.gasto, amountCents: 60000, categoryId: cat.id, label: 'Internet',
+        date: DateTime(2026, 1, 28), createdAt: today, repeat: Repeat.monthly));
+    await state.addMovement(Movement(
+        type: TxType.gasto, amountCents: 120000, categoryId: cat.id, label: 'Seguro',
+        date: DateTime(2026, 3, 1), createdAt: today, repeat: Repeat.yearly));
+    // Uno en USD no entra en el total de CUP.
+    await state.addMovement(Movement(
+        type: TxType.gasto, amountCents: 1000, currency: Currency.usd, categoryId: cat.id, label: 'App',
+        date: DateTime(2026, 1, 1), createdAt: today, repeat: Repeat.monthly));
+
+    final fixed = state.fixedExpenses;
+    expect(fixed.map((m) => m.label), ['Seguro', 'Alquiler', 'Internet']); // por día del mes
+    expect(state.fixedMonthlyTotal, 300000 + 60000 + 10000); // anual / 12
+
+    final a = fixed.firstWhere((m) => m.id == alquiler.id);
+    final i = fixed.firstWhere((m) => m.id == internet.id);
+    expect(state.registeredThisMonth(a), isTrue); // el 5 de mayo ya pasó
+    expect(state.registeredThisMonth(i), isFalse); // el 28 aún no
+    expect(state.nextDate(i), DateTime(2026, 5, 28));
+    expect(state.nextDate(a), DateTime(2026, 6, 5));
+
+    // Al detener la serie deja de ser un gasto fijo.
+    await state.stopSeries(i);
+    expect(state.fixedExpenses.map((m) => m.label), isNot(contains('Internet')));
+  });
+
+  test('un gasto fijo con fecha futura en el mes aún no está registrado', () async {
+    // Hoy es 20 de mayo; se crea un gasto fijo que empieza el 28 de mayo.
+    final cat = state.categoriesOf(TxType.gasto).first;
+    final t = await state.addMovement(Movement(
+        type: TxType.gasto, amountCents: 1000, categoryId: cat.id, label: 'Gimnasio',
+        date: DateTime(2026, 5, 28), createdAt: today, repeat: Repeat.monthly));
+    final fixed = state.fixedExpenses.single;
+    expect(fixed.id, t.id);
+    expect(state.registeredThisMonth(fixed), isFalse);
+    expect(state.nextDate(fixed), DateTime(2026, 5, 28));
+  });
+
+  test('las monedas usadas se actualizan al añadir y borrar', () async {
+    expect(state.usedCurrencies, isEmpty);
+    final cat = state.categoriesOf(TxType.gasto).first;
+    final m = await state.addMovement(Movement(
+        type: TxType.gasto, amountCents: 100, currency: Currency.transf, categoryId: cat.id, label: '',
+        date: DateTime(2026, 5, 1), createdAt: today));
+    expect(state.usedCurrencies, {Currency.transf});
+    await state.deleteMovement(m);
+    expect(state.usedCurrencies, isEmpty);
   });
 }

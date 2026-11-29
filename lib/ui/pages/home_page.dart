@@ -28,7 +28,7 @@ class HomePage extends StatelessWidget {
         slivers: [
           SliverToBoxAdapter(
             child: HeaderLayout(
-              headerHeight: 340,
+              headerHeight: 388,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                 child: Column(
@@ -83,7 +83,9 @@ class HomePage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 14),
+                    const CurrencySwitcher(),
+                    const SizedBox(height: 14),
                     HeaderAmount(
                       label: 'Ingresos',
                       cents: month.ingresos,

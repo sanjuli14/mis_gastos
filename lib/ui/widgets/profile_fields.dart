@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 
 import '../../core/theme.dart';
+import '../../data/models.dart';
 import '../../state/app_state.dart';
 
 /// Avatares como iconos (los emojis en web necesitan descargar una fuente).
@@ -24,7 +25,6 @@ const avatarOptions = <String, IconData>{
 };
 
 IconData avatarIcon(String key) => avatarOptions[key] ?? Icons.sentiment_satisfied_alt;
-const currencyOptions = [r'$', 'Bs', '€', 'S/', 'Q', 'L', 'C\$', 'Gs', 'R\$', '£', '¥'];
 
 /// Campos de perfil compartidos entre bienvenida y ajustes.
 class ProfileFields extends StatelessWidget {
@@ -40,9 +40,9 @@ class ProfileFields extends StatelessWidget {
   });
 
   final TextEditingController name;
-  final String currency;
+  final Currency currency;
   final String avatar;
-  final ValueChanged<String> onCurrency;
+  final ValueChanged<Currency> onCurrency;
   final ValueChanged<String> onAvatar;
 
   /// Foto elegida (si [avatar] es la foto).
@@ -109,15 +109,15 @@ class ProfileFields extends StatelessWidget {
           decoration: const InputDecoration(hintText: 'Tu nombre', counterText: ''),
         ),
         const SizedBox(height: 18),
-        const Text('Moneda', style: label),
+        const Text('Moneda principal', style: label),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final c in currencyOptions)
+            for (final c in Currency.values)
               ChoiceChip(
-                label: Text(c),
+                label: Text(c.label),
                 selected: currency == c,
                 onSelected: (_) => onCurrency(c),
                 selectedColor: AppColors.seleccion,

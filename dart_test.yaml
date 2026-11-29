@@ -1,3 +1,0 @@
-tags:
-  screens:
-    skip: "Capturas manuales: flutter test test/screens --run-skipped --update-goldens"

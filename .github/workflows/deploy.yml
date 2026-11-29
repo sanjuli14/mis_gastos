@@ -1,0 +1,349 @@
+name: Deploy (APK firmados a GitHub Release)
+
+# Publicar siempre es un acto manual: nadie pushea y se encuentra con una
+# versión nueva publicada sin haberla pedido. Por eso sólo workflow_dispatch.
+#
+# El entregable es la Release del repo, con los dos APK (arm64 y 32 bits), los
+# símbolos de ofuscación, version.json y los checksums. La tarjeta "Compartir"
+# de la app enlaza a releases/latest, así que cada release queda descargable
+# al momento. El keystore de release está en 4 secrets y NUNCA se guarda en el
+# repo ni en la release.
+#
+# La versión y el build salen de pubspec.yaml (version: X.Y.Z+N). El build es
+# el mismo con el que se compila en desarrollo: Android sólo instala encima un
+# APK con build mayor, así que Validar comprueba que sube antes de compilar.
+#
+# Si algo falla después de crear la release, se relanza el deploy entero: el
+# tag incluye el build, así que no se puede repetir una release ya publicada.
+on:
+  workflow_dispatch:
+
+env:
+  # Tiene que coincidir con el Flutter con el que se compila el proyecto.
+  FLUTTER_VERSION: 3.47.6
+
+permissions:
+  contents: read
+
+# Dos publicaciones a la vez no deben pisarse en la misma release.
+concurrency:
+  group: mis-balas-release-deploy
+  cancel-in-progress: false
+
+jobs:
+  # Job corto: si la versión está mal, falla antes de gastar minutos compilando.
+  check:
+    name: Validar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      # GitHub no permite limitar por YAML las ramas del selector de
+      # workflow_dispatch, así que el filtro va aquí.
+      - name: Validar rama del disparo manual
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Sólo se publica desde main (llegó '${{ github.ref_name }}')."
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Resolver versión
+        id: version
+        run: |
+          set -euo pipefail
+          RAW=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version:[[:space:]]*//' | tr -d '[:space:]')
+          VERSION=$(echo "$RAW" | cut -d'+' -f1)
+          BUILD=$(echo "$RAW" | cut -s -d'+' -f2)
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::pubspec.yaml tiene una versión no semver: '$RAW' (se espera X.Y.Z+N)"
+            exit 1
+          fi
+          if ! echo "$BUILD" | grep -Eq '^[0-9]+$'; then
+            echo "::error::pubspec.yaml tiene que traer el número de build: 'version: X.Y.Z+N' (llegó '$RAW')"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION-build$BUILD" >> "$GITHUB_OUTPUT"
+          echo "Mis Balas v$VERSION (build $BUILD) -> v$VERSION-build$BUILD"
+
+      # La tarjeta "Compartir" muestra AppInfo.version: tiene que ir a la par.
+      - name: Validar versión mostrada en la app
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          SHOWN=$(grep -m1 "static const version" lib/core/app_info.dart | sed -E "s/.*'([^']+)'.*/\1/")
+          if [ "$SHOWN" != "$VERSION" ]; then
+            echo "::error::lib/core/app_info.dart muestra la versión '$SHOWN' pero pubspec.yaml tiene '$VERSION'."
+            exit 1
+          fi
+
+      # Android sólo instala encima un APK con un build mayor. La release es
+      # aquí el registro de lo publicado, así que se valida contra sus tags.
+      - name: Validar release y build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "${{ github.repository }}" --json tagName >/dev/null 2>&1; then
+            echo "::error::Ya existe la release $TAG. Sube el build en pubspec.yaml (version: X.Y.Z+$((BUILD + 1)))."
+            exit 1
+          fi
+          # El mayor build publicado, aunque la versión semver cambie.
+          LATEST=$(gh release list --repo "${{ github.repository }}" --limit 100 --json tagName \
+            --jq '.[].tagName' | grep -oE 'build[0-9]+$' | grep -oE '[0-9]+' | sort -n | tail -1 || true)
+          LATEST=${LATEST:-0}
+          if [ "$BUILD" -le "$LATEST" ]; then
+            echo "::error::El build de pubspec.yaml (+$BUILD) no supera el último publicado ($LATEST). Sube el build."
+            exit 1
+          fi
+          echo "Sin releases duplicadas; build $BUILD > $LATEST."
+
+  build:
+    name: Compilar y publicar
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Escritura sólo para crear la release en este repo. Las credenciales no
+    # quedan en .git/config: sólo las reciben los pasos que usan GH_TOKEN.
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      BUILD: ${{ needs.check.outputs.build }}
+      TAG: ${{ needs.check.outputs.tag }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Sin este archivo build.gradle.kts firma con la debug key sin ningún
+      # error, y ese APK no puede actualizar a ninguna instalación existente.
+      # keytool tarda milisegundos y dice cuál de los 4 secrets está mal.
+      - name: Restaurar keystore de release
+        env:
+          # runner.temp sólo es válido en env de step, no en env de job.
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/mis-balas-release.jks
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::error::Falta ANDROID_KEYSTORE_BASE64. Hacen falta 4 secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS y ANDROID_KEY_PASSWORD."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          if ! keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$STORE_PASSWORD" >/dev/null 2>&1; then
+            if keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$STORE_PASSWORD" 2>&1 | grep -qi 'Invalid keystore format'; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 no decodifica a un keystore válido. Regenéralo con 'base64 -w0 mis-balas-release.jks'."
+            else
+              echo "::error::ANDROID_KEYSTORE_PASSWORD es incorrecta (password del archivo .jks)."
+            fi
+            exit 1
+          fi
+          if ! keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::ANDROID_KEY_ALIAS no existe en el keystore."
+            exit 1
+          fi
+          # -certreq necesita la clave privada: valida ANDROID_KEY_PASSWORD.
+          if ! keytool -certreq -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$STORE_PASSWORD" \
+                 -alias "$KEY_ALIAS" -keypass "$KEY_PASSWORD" -file /dev/null >/dev/null 2>&1; then
+            echo "::error::ANDROID_KEY_PASSWORD es incorrecta (password de la clave dentro del keystore)."
+            exit 1
+          fi
+          echo "Keystore de release verificado (alias $KEY_ALIAS)."
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Descargar dependencias
+        run: flutter pub get
+
+      - name: Analizar código
+        run: flutter analyze
+
+      - name: Pruebas
+        run: flutter test
+
+      # --split-per-abi con --target-platform explícito genera
+      # app-arm64-v8a-release.apk y app-armeabi-v7a-release.apk. Ojo: sin
+      # --split-per-abi el mismo target-platform genera app-release.apk (el
+      # android.yml anterior esperaba el nombre equivocado y por eso falló).
+      - name: Compilar APK
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/mis-balas-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          flutter build apk --release \
+            --split-per-abi \
+            --target-platform android-arm,android-arm64 \
+            --obfuscate \
+            --split-debug-info=build/symbols \
+            --build-name="$VERSION" \
+            --build-number="$BUILD"
+
+          OUT=build/app/outputs/flutter-apk
+          for f in app-arm64-v8a-release.apk app-armeabi-v7a-release.apk; do
+            if [ ! -f "$OUT/$f" ]; then
+              echo "::error::No se encontró $OUT/$f. ¿Cambió el nombre de salida de Flutter?"
+              ls -la "$OUT" || true
+              exit 1
+            fi
+          done
+          cp "$OUT/app-arm64-v8a-release.apk" dist/mis-balas.apk
+          cp "$OUT/app-armeabi-v7a-release.apk" dist/mis-balas-32bits.apk
+          (cd build/symbols && zip -qr ../../dist/mis-balas-symbols.zip .)
+          ls -lh dist
+
+      # Se verifica en vez de confiar en Gradle: si no se leyó el keystore, el
+      # APK sale con la debug key y el build queda igual de verde.
+      - name: Verificar firma de los APK
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner 2>/dev/null | sort -V | tail -1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::No se encontró apksigner bajo '$SDK_ROOT/build-tools'."
+            exit 1
+          fi
+          CERT=""
+          for APK in dist/mis-balas.apk dist/mis-balas-32bits.apk; do
+            "$APKSIGNER" verify --print-certs "$APK" > apk-certs.txt
+            SIGNER=$(grep -m1 'certificate DN:' apk-certs.txt || true)
+            echo "$APK -> ${SIGNER:-<sin firma>}"
+            case "$SIGNER" in
+              "") echo "::error::$APK no expone ningún certificado de firma."; exit 1 ;;
+              *"CN=Android Debug"*)
+                echo "::error::$APK quedó firmado con la debug key. Revisa el keystore y el signingConfig de android/app/build.gradle.kts."
+                exit 1 ;;
+            esac
+            FINGERPRINT=$(grep -m1 'certificate SHA-256 digest:' apk-certs.txt | awk '{print $NF}' \
+              | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+            if [ -z "$CERT" ]; then CERT="$FINGERPRINT"; fi
+            if [ "$FINGERPRINT" != "$CERT" ]; then
+              echo "::error::Los dos APK están firmados con certificados distintos."
+              exit 1
+            fi
+          done
+          printf '%s' "$CERT" > dist/cert.txt
+          echo "Huella SHA-256 del certificado: $CERT"
+
+      - name: Datos de los APK
+        run: |
+          set -euo pipefail
+          jq -n \
+            --arg version "$VERSION" \
+            --argjson build "$BUILD" \
+            --arg commit "$GITHUB_SHA" \
+            --arg builtAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg sha "$(sha256sum dist/mis-balas.apk | cut -d' ' -f1)" \
+            --argjson size "$(stat -c%s dist/mis-balas.apk)" \
+            --arg sha32 "$(sha256sum dist/mis-balas-32bits.apk | cut -d' ' -f1)" \
+            --argjson size32 "$(stat -c%s dist/mis-balas-32bits.apk)" \
+            --arg cert "$(cat dist/cert.txt)" \
+            '{version: $version, build: $build, commit: $commit, builtAt: $builtAt,
+              apps: {arm64: {file: "mis-balas.apk", sha256: $sha, sizeBytes: $size},
+                     arm32: {file: "mis-balas-32bits.apk", sha256: $sha32, sizeBytes: $size32}},
+              certSha256: $cert}' > dist/version.json
+          (cd dist && sha256sum mis-balas.apk mis-balas-32bits.apk mis-balas-symbols.zip version.json > SHA256SUMS)
+          cat dist/version.json
+
+      # Sin tool/changelog.py en este repo: las novedades salen del historial
+      # git entre la release anterior y este commit.
+      - name: Preparar notas de la release
+        run: |
+          set -euo pipefail
+          PREV=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          {
+            echo "Mis Balas v$VERSION (build $BUILD), commit \`${GITHUB_SHA::7}\`."
+            echo ""
+            echo "## Descarga"
+            echo ""
+            echo "- **mis-balas.apk**: la mayoría de teléfonos (64 bits)."
+            echo "- **mis-balas-32bits.apk**: teléfonos antiguos si el anterior no instala."
+            echo ""
+            if [ -n "$PREV" ]; then
+              echo "## Cambios desde $PREV"
+              echo ""
+              git log --no-merges --pretty=format:'- %s (%h)' "$PREV..HEAD"
+            else
+              echo "## Cambios"
+              echo ""
+              git log --no-merges --pretty=format:'- %s (%h)' -20
+            fi
+            echo ""
+            echo ""
+            echo "## Archivos"
+            echo ""
+            echo "| APK | Tamaño | sha256 |"
+            echo "|---|---|---|"
+            jq -r '.apps | to_entries[] | "| \(.value.file) | \(.value.sizeBytes / 1048576 | floor) MB | `\(.value.sha256)` |"' dist/version.json
+            echo ""
+            echo "Firma: \`$(cat dist/cert.txt)\`"
+            echo ""
+            echo "Los símbolos de ofuscación y los checksums están en los archivos de la release."
+          } > notes.md
+
+      - name: Crear release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" \
+            dist/mis-balas.apk dist/mis-balas-32bits.apk dist/mis-balas-symbols.zip \
+            dist/version.json dist/SHA256SUMS \
+            --repo "${{ github.repository }}" \
+            --target "$GITHUB_SHA" \
+            --title "Mis Balas v$VERSION (build $BUILD)" \
+            --notes-file notes.md \
+            --latest
+          echo "Release: ${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Resumen
+        run: |
+          {
+            echo "### Mis Balas v$VERSION publicada"
+            echo ""
+            jq -r '.build as $b | .apps | to_entries[] | "- APK \(.key): `\(.value.file)` (build \($b), \(.value.sizeBytes / 1048576 | floor) MB)"' dist/version.json
+            echo ""
+            echo "- Firma: \`$(cat dist/cert.txt)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Limpiar keystore
+        if: always()
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/mis-balas-release.jks
+        run: rm -f "$ANDROID_KEYSTORE_FILE"

@@ -6,8 +6,10 @@ class AppInfo {
   static const version = '1.0.0';
   static const tagline = 'Tu dinero claro, sin internet';
 
-  /// Repositorio del proyecto.
-  static const repoUrl = 'https://github.com/sanjuli14/mis_gastos';
+  /// Repositorio del proyecto ("usuario/repo"): de aquí salen las
+  /// releases que consulta la sección Actualizaciones.
+  static const repoSlug = 'sanjuli14/mis_gastos';
+  static const repoUrl = 'https://github.com/$repoSlug';
 
   /// Página de la última versión publicada (la crea el workflow de deploy),
   /// con los APK para descargar. Es el enlace que se comparte.

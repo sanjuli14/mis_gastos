@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_info.dart';
 import '../../core/theme.dart';
 import '../../state/app_state.dart';
 import '../widgets/common.dart';
@@ -9,6 +11,7 @@ import '../widgets/profile_fields.dart';
 import 'bank_page.dart';
 import 'cards_page.dart';
 import 'categories_page.dart';
+import 'updates_page.dart';
 import 'share_page.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -77,6 +80,14 @@ class SettingsPage extends StatelessWidget {
             subtitle: 'Recomiéndala con una tarjeta y el enlace de descarga',
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharePage())),
           ),
+          // Solo en Android: descarga e instala el APK de la última versión.
+          if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+            _Tile(
+              icon: Icons.system_update_rounded,
+              title: 'Actualizaciones',
+              subtitle: 'Versión ${AppInfo.version} · novedades y descarga (usa internet)',
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UpdatesPage())),
+            ),
           const SectionTitle('Datos'),
           _Tile(
             icon: Icons.upload_outlined,

@@ -16,7 +16,8 @@ App de control de ingresos y gastos. 100 % local: SQLite en el teléfono, sin in
 ## Publicar una versión
 
 1. Sube la versión en `pubspec.yaml` (`version: X.Y.Z+N`, el build `N` siempre mayor) y en `lib/core/app_info.dart`.
-2. En GitHub: **Actions → Deploy → Run workflow** sobre `main`. Publica la Release con los APK y después la web en GitHub Pages (rama `gh-pages`).
+2. Añade en `CHANGELOG.md` la sección `## X.Y.Z` con las novedades: la app las muestra en **Ajustes → Actualizaciones** y el workflow no publica sin ella.
+3. En GitHub: **Actions → Deploy → Run workflow** sobre `main`. Publica la Release con los APK y después la web en GitHub Pages (rama `gh-pages`).
 
 El workflow firma con el keystore guardado en los secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`.
 

@@ -16,6 +16,9 @@ import 'package:mis_balas/ui/pages/bank_page.dart';
 import 'package:mis_balas/ui/pages/cards_page.dart';
 import 'package:mis_balas/ui/pages/settings_page.dart';
 import 'package:mis_balas/ui/pages/share_page.dart';
+import 'package:mis_balas/ui/pages/updates_page.dart';
+import 'package:mis_balas/data/updates.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:mis_balas/state/app_state.dart';
 import 'package:mis_balas/ui/widgets/common.dart';
 import 'package:provider/provider.dart';
@@ -32,6 +35,22 @@ Future<void> _loadFonts() async {
   final icons = FontLoader('MaterialIcons')
     ..addFont(Future.value(ByteData.sublistView(File('$dir/MaterialIcons-Regular.otf').readAsBytesSync())));
   await icons.load();
+}
+
+class _FakeUpdates extends UpdateService {
+  @override
+  Future<List<ReleaseInfo>> fetchReleases() async => [
+        ReleaseInfo(
+          tag: 'v1.1.0-build2', version: '1.1.0', build: 2, publishedAt: DateTime(2026, 12, 10),
+          notes: '### Novedades\n- Gastos fijos con su total al mes\n- Tarjetas con QR\n- Actualizaciones desde la app',
+          assets: {'mis-balas.apk': (url: '', size: 24 * 1048576)},
+        ),
+        ReleaseInfo(
+          tag: 'v1.0.0-build1', version: '1.0.0', build: 1, publishedAt: DateTime(2026, 11, 29),
+          notes: '### Primera versión\n- Ingresos y gastos\n- Gráficos y categorías',
+          assets: const {},
+        ),
+      ];
 }
 
 void main() {
@@ -88,6 +107,14 @@ void main() {
     await shot('a_ajustes');
     await tester.tap(find.text('Compartir Mis Balas'));
     await shot('b_compartir');
+    PackageInfo.setMockInitialValues(
+        appName: 'Mis Balas', packageName: 'x', version: '1.0.0', buildNumber: '2001', buildSignature: '');
+    Navigator.of(tester.element(find.byType(SharePage)))
+        .push(MaterialPageRoute(builder: (_) => UpdatesPage(service: _FakeUpdates())));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await shot('d_actualizaciones');
+    Navigator.of(tester.element(find.byType(UpdatesPage))).pop();
+    await tester.pump(const Duration(milliseconds: 400));
     Navigator.of(tester.element(find.byType(SharePage))).pop();
     await tester.pump(const Duration(milliseconds: 400));
     Navigator.of(tester.element(find.byType(SettingsPage))).pop();

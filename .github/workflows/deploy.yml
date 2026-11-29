@@ -78,6 +78,19 @@ jobs:
           echo "tag=v$VERSION-build$BUILD" >> "$GITHUB_OUTPUT"
           echo "Mis Balas v$VERSION (build $BUILD) -> v$VERSION-build$BUILD"
 
+      # La app muestra estas notas en Ajustes → Actualizaciones: sin ellas no se publica.
+      - name: Validar changelog de la versión
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          SECTION=$(awk -v v="$VERSION" '/^## /{p = ($2 == v); next} p' CHANGELOG.md | sed '/^[[:space:]]*$/d')
+          if [ -z "$SECTION" ]; then
+            echo "::error::CHANGELOG.md no tiene una sección '## $VERSION' con novedades."
+            exit 1
+          fi
+          echo "$SECTION"
+
       # La tarjeta "Compartir" muestra AppInfo.version: tiene que ir a la par.
       - name: Validar versión mostrada en la app
         env:
@@ -286,11 +299,20 @@ jobs:
 
       # Sin tool/changelog.py en este repo: las novedades salen del historial
       # git entre la release anterior y este commit.
+      # Arriba van las novedades de CHANGELOG.md; la app muestra sólo lo que está
+      # antes del separador <!-- detalles --> (debe coincidir con releaseDetailsMarker
+      # en lib/data/updates.dart).
       - name: Preparar notas de la release
         run: |
           set -euo pipefail
           PREV=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           {
+            awk -v v="$VERSION" '/^## /{p = ($2 == v); next} p' CHANGELOG.md
+            echo ""
+            echo "<!-- detalles -->"
+            echo ""
+            echo "---"
+            echo ""
             echo "Mis Balas v$VERSION (build $BUILD), commit \`${GITHUB_SHA::7}\`."
             echo ""
             echo "## Descarga"
@@ -299,11 +321,11 @@ jobs:
             echo "- **mis-balas-32bits.apk**: teléfonos antiguos si el anterior no instala."
             echo ""
             if [ -n "$PREV" ]; then
-              echo "## Cambios desde $PREV"
+              echo "## Commits desde $PREV"
               echo ""
               git log --no-merges --pretty=format:'- %s (%h)' "$PREV..HEAD"
             else
-              echo "## Cambios"
+              echo "## Commits"
               echo ""
               git log --no-merges --pretty=format:'- %s (%h)' -20
             fi

@@ -9,6 +9,8 @@ import '../../state/app_state.dart';
 import '../widgets/common.dart';
 import '../widgets/profile_fields.dart';
 import 'accounts_page.dart';
+import 'appearance_page.dart';
+import 'loans_page.dart';
 import 'bank_page.dart';
 import 'cards_page.dart';
 import 'categories_page.dart';
@@ -27,7 +29,7 @@ class SettingsPage extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.primario,
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
             ),
@@ -41,7 +43,7 @@ class SettingsPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(s.userName.isEmpty ? 'Sin nombre' : s.userName,
-                          style: const TextStyle(color: AppColors.sobrePrimario, fontSize: 22, fontWeight: FontWeight.w700)),
+                          style: TextStyle(color: AppColors.sobrePrimario, fontSize: 22, fontWeight: FontWeight.w700)),
                       Text('Moneda principal: ${s.currency.label} · ${s.movements.length} movimientos',
                           style: TextStyle(color: AppColors.sobrePrimario.withValues(alpha: 0.7), fontSize: 12.5)),
                     ],
@@ -54,8 +56,22 @@ class SettingsPage extends StatelessWidget {
           _Tile(
             icon: Icons.person_outline,
             title: 'Perfil y moneda',
-            subtitle: 'Nombre, foto o avatar y moneda principal',
+            subtitle: 'Nombre, foto y moneda principal',
             onTap: () => _editProfile(context),
+          ),
+          _Tile(
+            icon: Icons.palette_outlined,
+            title: 'Apariencia',
+            subtitle: '${s.appTheme.label}${s.apagon ? ' · modo apagón' : ''}${s.hideAmounts ? ' · montos ocultos' : ''}',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AppearancePage())),
+          ),
+          _Tile(
+            icon: Icons.handshake_outlined,
+            title: 'Préstamos y fiados',
+            subtitle: s.loans.where((l) => !l.settled).isEmpty
+                ? 'Quién te debe y lo que debes'
+                : '${s.loans.where((l) => !l.settled).length} pendientes',
+            onTap: () => openLoans(context),
           ),
           _Tile(
             icon: Icons.category_outlined,
@@ -120,7 +136,7 @@ class SettingsPage extends StatelessWidget {
             onTap: () => _wipe(context),
           ),
           const SizedBox(height: 24),
-          const Center(
+          Center(
             child: Text('Mis Balas 1.0 · Funciona sin internet',
                 style: TextStyle(color: AppColors.tenue, fontSize: 12)),
           ),
@@ -239,7 +255,7 @@ class SettingsPage extends StatelessWidget {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Borrar', style: TextStyle(color: AppColors.peligro)),
+            child: Text('Borrar', style: TextStyle(color: AppColors.peligro)),
           ),
         ],
       ),
@@ -267,7 +283,7 @@ class _Tile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
       child: Material(
-        color: Colors.white,
+        color: AppColors.superficie,
         borderRadius: BorderRadius.circular(12),
         child: ListTile(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -276,8 +292,8 @@ class _Tile extends StatelessWidget {
             child: Icon(icon, color: c, size: 22),
           ),
           title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: danger ? c : null)),
-          subtitle: Text(subtitle, style: const TextStyle(fontSize: 12, color: AppColors.tenue)),
-          trailing: const Icon(Icons.chevron_right, color: AppColors.tenue),
+          subtitle: Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.tenue)),
+          trailing: Icon(Icons.chevron_right, color: AppColors.tenue),
           onTap: onTap,
         ),
       ),

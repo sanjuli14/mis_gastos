@@ -6,6 +6,23 @@ Cada versión es una sección `## X.Y.Z` (la misma versión que `pubspec.yaml`).
 El workflow de deploy publica esa sección como notas de la release y no
 publica si falta; la app las muestra en **Ajustes → Actualizaciones**.
 
+## 1.2.0
+
+### Nueva imagen
+- Logo nuevo y colores nuevos: café tostado, negro y verde billete.
+- Elige otro tema de color (cambia las cabeceras y los botones) o el ícono de la app en **Ajustes → Apariencia**.
+
+### Préstamos y fiados
+- Anota quién te debe y a quién le debes, con abonos y fecha para devolver.
+- Manda el recordatorio por WhatsApp con un toque.
+
+### Modo privado y modo apagón
+- Toca el total en Inicio y todos los montos se ocultan (****); tócalo otra vez para verlos.
+- Modo apagón: interfaz negra y mínima que gasta menos batería.
+
+### Detalles
+- Vibración corta al guardar (se puede apagar), animaciones más suaves y foto de perfil en lugar de avatares.
+
 ## 1.1.0
 
 ### Cuentas de ahorro

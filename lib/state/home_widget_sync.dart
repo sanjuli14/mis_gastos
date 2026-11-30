@@ -51,9 +51,9 @@ class WidgetSummary {
       monthKey: '${n.year}-${n.month.toString().padLeft(2, '0')}',
       monthLabel: month,
       currency: c.label,
-      ingresos: formatAmount(t.ingresos),
-      gastos: formatAmount(t.gastos),
-      balance: '${t.balance > 0 ? '+' : ''}${formatAmount(t.balance)}',
+      ingresos: s.hideAmounts ? hiddenAmount : formatAmount(t.ingresos),
+      gastos: s.hideAmounts ? hiddenAmount : formatAmount(t.gastos),
+      balance: s.hideAmounts ? hiddenAmount : '${t.balance > 0 ? '+' : ''}${formatAmount(t.balance)}',
       balanceNegative: t.balance < 0,
       fixedText: fixedText,
     );

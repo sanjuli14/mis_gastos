@@ -47,7 +47,7 @@ class _CategoryPickerSheet extends StatelessWidget {
                 itemBuilder: (ctx, i) {
                   if (i == cats.length) {
                     return _Cell(
-                      icon: const CircleAvatar(
+                      icon: CircleAvatar(
                         radius: 24,
                         backgroundColor: AppColors.fondo,
                         child: Icon(Icons.add, color: AppColors.accion),
@@ -149,7 +149,9 @@ class _CategoryEditorState extends State<_CategoryEditor> {
         ? Category(name: name, type: widget.type, icon: _icon, color: _color)
         : widget.editing!.copyWith(name: name, icon: _icon, color: _color);
     final saved = await state.saveCategory(c);
-    if (mounted) Navigator.pop(context, saved);
+    if (!mounted) return;
+    savedFeedback(context);
+    Navigator.pop(context, saved);
   }
 
   @override
@@ -184,7 +186,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
               ],
             ),
             const SizedBox(height: 16),
-            const Text('Color', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.grafito)),
+            Text('Color', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.grafito)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 10,
@@ -209,7 +211,7 @@ class _CategoryEditorState extends State<_CategoryEditor> {
               ],
             ),
             const SizedBox(height: 16),
-            const Text('Icono', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.grafito)),
+            Text('Icono', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.grafito)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

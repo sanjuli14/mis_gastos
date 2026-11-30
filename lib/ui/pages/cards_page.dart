@@ -16,6 +16,9 @@ bool isPng(List<int> b) => b.length > 4 && b[0] == 0x89 && b[1] == 0x50 && b[2] 
 
 /// Colores disponibles para las tarjetas.
 const _cardColors = [
+  AppColors.negro,
+  Color(0xFF2F6B4C),
+  AppColors.cuero,
   AppColors.anil,
   AppColors.morado,
   AppColors.lavanda,
@@ -23,7 +26,7 @@ const _cardColors = [
   AppColors.granate,
   AppColors.naranja,
   AppColors.mostaza,
-  AppColors.carbon,
+  Color(0xFF3F3F3F),
 ];
 
 /// Sección "Mis tarjetas" (lista horizontal + añadir), usada en Banca móvil.
@@ -81,7 +84,7 @@ class _AddCardTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: AppColors.superficie,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -91,7 +94,7 @@ class _AddCardTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.borde, width: 1.5),
           ),
-          child: const Center(
+          child: Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -230,8 +233,8 @@ class CardQr extends StatelessWidget {
       data: card.number,
       size: size,
       backgroundColor: Colors.white,
-      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.carbon),
-      dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.carbon),
+      eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: AppColors.carbon),
+      dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: AppColors.carbon),
     );
   }
 }
@@ -288,7 +291,7 @@ class _CardDetailPageState extends State<CardDetailPage> {
                 Text(c.formattedNumber,
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
                 const SizedBox(height: 4),
-                Text(c.bank, style: const TextStyle(color: AppColors.tenue)),
+                Text(c.bank, style: TextStyle(color: AppColors.tenue)),
               ],
             ),
           ),
@@ -309,7 +312,7 @@ class _CardDetailPageState extends State<CardDetailPage> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Eliminar', style: TextStyle(color: AppColors.peligro)),
+            child: Text('Eliminar', style: TextStyle(color: AppColors.peligro)),
           ),
         ],
       ),
@@ -413,17 +416,17 @@ class _InfoRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
-        color: Colors.white,
+        color: AppColors.superficie,
         borderRadius: BorderRadius.circular(12),
         child: ListTile(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           leading: CircleAvatar(backgroundColor: AppColors.seleccion, child: Icon(icon, color: AppColors.accion, size: 20)),
-          title: Text(label, style: const TextStyle(fontSize: 12, color: AppColors.tenue)),
+          title: Text(label, style: TextStyle(fontSize: 12, color: AppColors.tenue)),
           subtitle: Text(value,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.carbon, letterSpacing: 0.6)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.carbon, letterSpacing: 0.6)),
           trailing: IconButton(
             tooltip: 'Copiar',
-            icon: const Icon(Icons.copy_rounded, color: AppColors.accion),
+            icon: Icon(Icons.copy_rounded, color: AppColors.accion),
             onPressed: onCopy,
           ),
         ),
@@ -480,13 +483,13 @@ class _CardEditorPageState extends State<CardEditorPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined, color: AppColors.accion),
+              leading: Icon(Icons.photo_library_outlined, color: AppColors.accion),
               title: const Text('Elegir de la galería'),
               subtitle: const Text('Por ejemplo, la captura del QR de Transfermóvil'),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined, color: AppColors.accion),
+              leading: Icon(Icons.photo_camera_outlined, color: AppColors.accion),
               title: const Text('Tomar una foto'),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
@@ -525,12 +528,14 @@ class _CardEditorPageState extends State<CardEditorPage> {
       createdAt: e?.createdAt ?? DateTime.now(),
     );
     await s.saveCard(card);
-    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+    savedFeedback(context);
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    const label = TextStyle(fontWeight: FontWeight.w700, color: AppColors.grafito, fontSize: 13);
+    final label = TextStyle(fontWeight: FontWeight.w700, color: AppColors.grafito, fontSize: 13);
     return Scaffold(
       appBar: CurvedAppBar(title: widget.editing == null ? 'Nueva tarjeta' : 'Editar tarjeta'),
       body: ListView(
@@ -538,7 +543,7 @@ class _CardEditorPageState extends State<CardEditorPage> {
         children: [
           BankCardView(card: _preview, showFull: true),
           const SizedBox(height: 22),
-          const Text('Nombre de la tarjeta', style: label),
+          Text('Nombre de la tarjeta', style: label),
           const SizedBox(height: 8),
           TextField(
             controller: _alias,
@@ -548,7 +553,7 @@ class _CardEditorPageState extends State<CardEditorPage> {
             decoration: const InputDecoration(hintText: 'Ej. Mi tarjeta CUP, Sueldo…', counterText: ''),
           ),
           const SizedBox(height: 16),
-          const Text('Banco', style: label),
+          Text('Banco', style: label),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -559,12 +564,12 @@ class _CardEditorPageState extends State<CardEditorPage> {
                   selected: _bank == b,
                   onSelected: (_) => setState(() => _bank = b),
                   selectedColor: AppColors.accion,
-                  labelStyle: TextStyle(fontWeight: FontWeight.w700, color: _bank == b ? Colors.white : AppColors.carbon),
+                  labelStyle: TextStyle(fontWeight: FontWeight.w700, color: _bank == b ? AppColors.sobreAccion : AppColors.carbon),
                 ),
             ],
           ),
           const SizedBox(height: 16),
-          const Text('Número de la tarjeta (16 dígitos)', style: label),
+          Text('Número de la tarjeta (16 dígitos)', style: label),
           const SizedBox(height: 8),
           TextField(
             controller: _number,
@@ -579,7 +584,7 @@ class _CardEditorPageState extends State<CardEditorPage> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text('Teléfono asociado (opcional)', style: label),
+          Text('Teléfono asociado (opcional)', style: label),
           const SizedBox(height: 8),
           TextField(
             controller: _phone,
@@ -589,7 +594,7 @@ class _CardEditorPageState extends State<CardEditorPage> {
             decoration: const InputDecoration(hintText: 'Ej. 5xxxxxxx', counterText: ''),
           ),
           const SizedBox(height: 16),
-          const Text('Color', style: label),
+          Text('Color', style: label),
           const SizedBox(height: 8),
           Wrap(
             spacing: 10,
@@ -614,7 +619,7 @@ class _CardEditorPageState extends State<CardEditorPage> {
             ],
           ),
           const SizedBox(height: 20),
-          const Text('Código QR', style: label),
+          Text('Código QR', style: label),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(14),
@@ -631,7 +636,7 @@ class _CardEditorPageState extends State<CardEditorPage> {
                     width: 72,
                     height: 72,
                     decoration: BoxDecoration(color: AppColors.seleccion, borderRadius: BorderRadius.circular(8)),
-                    child: const Icon(Icons.qr_code_2_rounded, color: AppColors.accion, size: 36),
+                    child: Icon(Icons.qr_code_2_rounded, color: AppColors.accion, size: 36),
                   ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -646,7 +651,7 @@ class _CardEditorPageState extends State<CardEditorPage> {
                         _qr == null
                             ? 'Sube la captura de tu QR de Transfermóvil. Si no, se genera uno con el número.'
                             : 'Se mostrará para que te escaneen.',
-                        style: const TextStyle(fontSize: 12, color: AppColors.tenue),
+                        style: TextStyle(fontSize: 12, color: AppColors.tenue),
                       ),
                       Row(
                         children: [
@@ -654,7 +659,7 @@ class _CardEditorPageState extends State<CardEditorPage> {
                           if (_qr != null)
                             TextButton(
                               onPressed: () => setState(() => _qr = null),
-                              child: const Text('Quitar', style: TextStyle(color: AppColors.peligro)),
+                              child: Text('Quitar', style: TextStyle(color: AppColors.peligro)),
                             ),
                         ],
                       ),
@@ -672,7 +677,7 @@ class _CardEditorPageState extends State<CardEditorPage> {
             ),
           ),
           if (!_valid)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 8),
               child: Text(
                 'Escribe un nombre y los 16 dígitos de la tarjeta.',

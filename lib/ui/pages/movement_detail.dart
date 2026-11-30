@@ -63,7 +63,7 @@ class _Detail extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.peligro,
                       minimumSize: const Size(0, 48),
-                      side: const BorderSide(color: AppColors.borde),
+                      side: BorderSide(color: AppColors.borde),
                     ),
                     onPressed: () => _delete(context, m, template),
                   ),
@@ -107,7 +107,7 @@ class _Detail extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(
           children: [
-            Text(k, style: const TextStyle(color: AppColors.tenue)),
+            Text(k, style: TextStyle(color: AppColors.tenue)),
             const Spacer(),
             Text(v, style: const TextStyle(fontWeight: FontWeight.w600)),
           ],
@@ -128,11 +128,11 @@ class _Detail extends StatelessWidget {
           if (template != null)
             TextButton(
               onPressed: () => Navigator.pop(ctx, 'series'),
-              child: const Text('Toda la serie', style: TextStyle(color: AppColors.peligro)),
+              child: Text('Toda la serie', style: TextStyle(color: AppColors.peligro)),
             ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'one'),
-            child: Text(template != null ? 'Solo este' : 'Eliminar', style: const TextStyle(color: AppColors.peligro)),
+            child: Text(template != null ? 'Solo este' : 'Eliminar', style: TextStyle(color: AppColors.peligro)),
           ),
         ],
       ),

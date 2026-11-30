@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/theme.dart';
 import '../data/database.dart';
 import '../data/models.dart';
 
@@ -35,6 +36,7 @@ class AppState extends ChangeNotifier {
   List<BankCard> _cards = [];
   List<Account> _accounts = [];
   List<Transfer> _transfers = [];
+  List<Loan> _loans = [];
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -43,6 +45,7 @@ class AppState extends ChangeNotifier {
   List<BankCard> get cards => _cards;
   List<Account> get accounts => _accounts;
   List<Transfer> get transfers => _transfers;
+  List<Loan> get loans => _loans;
   DateTime get now => _clock();
 
   // ---------- Ajustes ----------
@@ -70,8 +73,43 @@ class AppState extends ChangeNotifier {
   String get avatar => _prefs.getString('avatar') ?? 'cara';
   bool get onboarded => _prefs.getBool('onboarded') ?? false;
 
+  /// Modo privado: los montos se muestran como "****".
+  bool get hideAmounts => _prefs.getBool('hideAmounts') ?? false;
+
+  // ---------- Apariencia ----------
+  AppTheme get appTheme => AppTheme.fromName(_prefs.getString('theme'));
+
+  /// Modo apagón: negro puro y sin animaciones de más, para ahorrar batería.
+  bool get apagon => _prefs.getBool('apagon') ?? false;
+
+  /// Pone en [AppColors] el tema guardado. Se llama al arrancar y al cambiarlo.
+  void applyAppearance() => AppColors.apply(appTheme, dark: apagon);
+
+  Future<void> setAppearance({AppTheme? theme, bool? apagon}) async {
+    if (theme != null) await _prefs.setString('theme', theme.name);
+    if (apagon != null) await _prefs.setBool('apagon', apagon);
+    applyAppearance();
+    notifyListeners();
+  }
+
+  /// Vibración corta al guardar algo.
+  bool get haptics => _prefs.getBool('haptics') ?? true;
+
+  Future<void> setHaptics(bool v) async {
+    await _prefs.setBool('haptics', v);
+    notifyListeners();
+  }
+
+  Future<void> toggleHideAmounts() async {
+    await _prefs.setBool('hideAmounts', !hideAmounts);
+    notifyListeners();
+  }
+
   /// Clave de avatar que indica que se usa la foto del usuario.
   static const fotoAvatar = 'foto';
+
+  /// Sin foto: se muestra el ícono genérico de persona.
+  static const avatarPorDefecto = 'persona';
 
   Uint8List? _photoCache;
   String? _photoKey;
@@ -122,6 +160,7 @@ class AppState extends ChangeNotifier {
     _movements = await _db.movements();
     _accounts = await _db.accounts();
     _transfers = await _db.transfers();
+    _loans = await _db.loans();
     // Monedas con datos: las de los movimientos y las de las cuentas.
     _usedCurrencies = {for (final m in _movements) m.currency, for (final a in _accounts) a.currency};
     _balances = null;
@@ -332,6 +371,32 @@ class AppState extends ChangeNotifier {
     await _reload();
     notifyListeners();
   }
+
+  // ---------- Préstamos y fiados ----------
+  Future<void> saveLoan(Loan l) async {
+    if (l.id == null) {
+      await _db.insertLoan(l);
+    } else {
+      await _db.updateLoan(l);
+    }
+    await _reload();
+    notifyListeners();
+  }
+
+  Future<void> deleteLoan(Loan l) async {
+    await _db.deleteLoan(l.id!);
+    await _reload();
+    notifyListeners();
+  }
+
+  /// Registra un abono; nunca pasa de lo prestado.
+  Future<void> addLoanPayment(Loan l, int cents) =>
+      saveLoan(l.copyWith(paidCents: (l.paidCents + cents).clamp(0, l.amountCents)));
+
+  /// Lo pendiente de un tipo en una moneda.
+  int loansPending(LoanKind kind, Currency c) => _loans
+      .where((l) => l.kind == kind && l.currency == c)
+      .fold(0, (sum, l) => sum + l.pendingCents);
 
   // ---------- Tarjetas ----------
   Future<BankCard> saveCard(BankCard c) async {

@@ -12,7 +12,10 @@ import 'package:intl/intl.dart';
 import 'package:mis_balas/data/database.dart';
 import 'package:mis_balas/data/models.dart';
 import 'package:mis_balas/main.dart';
+import 'package:mis_balas/core/theme.dart';
 import 'package:mis_balas/ui/pages/accounts_page.dart';
+import 'package:mis_balas/ui/pages/appearance_page.dart';
+import 'package:mis_balas/ui/pages/loans_page.dart';
 import 'package:mis_balas/ui/pages/bank_page.dart';
 import 'package:mis_balas/ui/pages/transfer_page.dart';
 import 'package:mis_balas/ui/pages/cards_page.dart';
@@ -58,6 +61,7 @@ class _FakeUpdates extends UpdateService {
 void main() {
   sqfliteFfiInit();
   setUp(mockHomeWidget);
+  _novedades();
 
   testWidgets('capturas', (tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
@@ -192,6 +196,97 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Añadir gasto'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
     await shot('9_exito');
+  });
+}
+
+/// Préstamos, apariencia y el modo apagón.
+void _novedades() {
+  testWidgets('capturas: préstamos y apariencia', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    addTearDown(() => AppColors.apply(AppTheme.balas, dark: false));
+    late AppState state;
+    await tester.runAsync(() async {
+      await _loadFonts();
+      Intl.defaultLocale = 'es';
+      await initializeDateFormatting('es');
+      SharedPreferences.setMockInitialValues({'userName': 'Julio', 'onboarded': true});
+      final db = await AppDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfiNoIsolate);
+      state = AppState(db, await SharedPreferences.getInstance());
+      state.applyAppearance();
+      await state.load();
+      final n = DateTime.now();
+      await state.saveAccount(Account(name: 'Efectivo CUP', currency: Currency.cup, initialCents: 4500000,
+          color: 0xFF463AF9, createdAt: n));
+      final exp = state.categoriesOf(TxType.gasto);
+      final inc = state.categoriesOf(TxType.ingreso);
+      await state.addMovement(Movement(type: TxType.ingreso, amountCents: 8000000, categoryId: inc[0].id,
+          accountId: state.accounts.first.id, label: 'Quincena', date: DateTime(n.year, n.month, 2), createdAt: n));
+      await state.addMovement(Movement(type: TxType.gasto, amountCents: 1250000, categoryId: exp[0].id,
+          accountId: state.accounts.first.id, label: 'Mercado', date: DateTime(n.year, n.month, 3), createdAt: n));
+      await state.saveLoan(Loan(kind: LoanKind.meDeben, person: 'Pedro Pérez', phone: '51234567', amountCents: 500000,
+          paidCents: 200000, currency: Currency.cup, date: DateTime(n.year, n.month, 1),
+          dueDate: DateTime(n.year, n.month + 1, 1), createdAt: n));
+      await state.saveLoan(Loan(kind: LoanKind.meDeben, person: 'Bodega de Mary', amountCents: 120000,
+          currency: Currency.cup, date: DateTime(n.year, n.month - 1, 20), dueDate: DateTime(n.year, n.month - 1, 28),
+          createdAt: n));
+      await state.saveLoan(Loan(kind: LoanKind.debo, person: 'Tía Carmen', amountCents: 300000,
+          currency: Currency.cup, date: DateTime(n.year, n.month, 4), createdAt: n));
+      await state.saveLoan(Loan(kind: LoanKind.meDeben, person: 'Luis', amountCents: 80000, paidCents: 80000,
+          currency: Currency.cup, date: DateTime(n.year, n.month - 2, 4), createdAt: n));
+    });
+    await tester.pumpWidget(ChangeNotifierProvider.value(value: state, child: const MisBalasApp()));
+    Future<void> shot(String name) async {
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('out/$name.png'));
+    }
+
+    await shot('n1_inicio');
+    await tester.tap(find.text('Préstamos y fiados'));
+    await shot('n2_prestamos');
+    await tester.tap(find.text('Pedro Pérez'));
+    await shot('n3_prestamo');
+    Navigator.of(tester.element(find.text('Registrar abono'))).pop();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Nuevo'));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.text('Presté o fié'));
+    await shot('n4_prestamo_nuevo');
+    Navigator.of(tester.element(find.byType(LoanEditorPage))).pop();
+    await tester.pump(const Duration(milliseconds: 400));
+    Navigator.of(tester.element(find.byType(LoansPage))).pop();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byType(UserAvatar).first);
+    await shot('n5_ajustes');
+    await tester.tap(find.text('Apariencia'));
+    await shot('n6_apariencia');
+    await tester.runAsync(() => state.setAppearance(theme: AppTheme.verde));
+    await shot('n7_tema_verde');
+    await tester.runAsync(() => state.setAppearance(apagon: true));
+    await shot('n8_apagon');
+    Navigator.of(tester.element(find.byType(AppearancePage))).pop();
+    await tester.pump(const Duration(milliseconds: 400));
+    Navigator.of(tester.element(find.byType(SettingsPage))).pop();
+    await shot('n9_inicio_apagon');
+    await tester.tap(find.text('Préstamos y fiados'));
+    await shot('na_prestamos_apagon');
+    Navigator.of(tester.element(find.byType(LoansPage))).pop();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Gráficos').last);
+    await shot('nb_graficos_apagon');
+    await tester.tap(find.text('Inicio').last);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Añadir movimiento'));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.text('Añadir gasto'));
+    await shot('nc_form_apagon');
   });
 }
 

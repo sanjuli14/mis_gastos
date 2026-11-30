@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="ic_launcher_background">#000000</color>
+    <!-- Íconos alternativos de la app -->
+    <color name="ic_bg_crema">#F8F6EB</color>
+    <color name="ic_bg_cafe">#755B3C</color>
+    <color name="ic_bg_menta">#B0E8CA</color>
+    <color name="ic_bg_verde">#62AE83</color>
 </resources>

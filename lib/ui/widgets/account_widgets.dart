@@ -65,7 +65,7 @@ class AccountPicker extends StatelessWidget {
       children: [
         for (final a in list)
           ChoiceChip(
-            avatar: Icon(a.iconData, size: 16, color: a.id == selected ? Colors.white : a.colorValue),
+            avatar: Icon(a.iconData, size: 16, color: a.id == selected ? AppColors.sobreAccion : a.colorValue),
             label: Text(accountLabel(a)),
             selected: a.id == selected,
             onSelected: (_) => onSelected(a),
@@ -73,12 +73,12 @@ class AccountPicker extends StatelessWidget {
             labelStyle: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: 12.5,
-              color: a.id == selected ? Colors.white : AppColors.carbon,
+              color: a.id == selected ? AppColors.sobreAccion : AppColors.carbon,
             ),
           ),
         if (allowCreate)
           ActionChip(
-            avatar: const Icon(Icons.add_rounded, size: 16, color: AppColors.accion),
+            avatar: Icon(Icons.add_rounded, size: 16, color: AppColors.accion),
             label: Text(s.accounts.isEmpty ? 'Crear una cuenta' : 'Nueva'),
             onPressed: () async {
               final a = await openAccountEditor(context);
@@ -115,7 +115,7 @@ class AmountField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: '0,00',
           suffixText: currency.short,
-          suffixStyle: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.accion),
+          suffixStyle: TextStyle(fontWeight: FontWeight.w700, color: AppColors.accion),
         ),
       );
 }
@@ -137,7 +137,7 @@ class TransferTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 3),
       child: Material(
-        color: Colors.white,
+        color: AppColors.superficie,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -146,7 +146,7 @@ class TransferTile extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
             child: Row(
               children: [
-                const Icon(Icons.swap_horiz_rounded, size: 18, color: AppColors.morado),
+                Icon(Icons.swap_horiz_rounded, size: 18, color: AppColors.ahorro),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -161,14 +161,14 @@ class TransferTile extends StatelessWidget {
                         ].join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11, color: AppColors.tenue),
+                        style: TextStyle(fontSize: 11, color: AppColors.tenue),
                       ),
                     ],
                   ),
                 ),
                 Text(
                   money(context, cents, sign: true, currency: account.currency),
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.morado),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.ahorro),
                 ),
               ],
             ),
@@ -193,7 +193,7 @@ Future<void> showTransferDetail(BuildContext context, Transfer t) {
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(
               children: [
-                Text(k, style: const TextStyle(color: AppColors.tenue)),
+                Text(k, style: TextStyle(color: AppColors.tenue)),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Text(v, textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -210,8 +210,8 @@ Future<void> showTransferDetail(BuildContext context, Transfer t) {
               Container(
                 width: 52,
                 height: 52,
-                decoration: BoxDecoration(color: AppColors.morado.withValues(alpha: 0.12), shape: BoxShape.circle),
-                child: const Icon(Icons.swap_horiz_rounded, color: AppColors.morado, size: 28),
+                decoration: BoxDecoration(color: AppColors.ahorro.withValues(alpha: 0.12), shape: BoxShape.circle),
+                child: Icon(Icons.swap_horiz_rounded, color: AppColors.ahorro, size: 28),
               ),
               const SizedBox(height: 10),
               const Text('Transferencia', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
@@ -240,7 +240,7 @@ Future<void> showTransferDetail(BuildContext context, Transfer t) {
                           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
                           TextButton(
                             onPressed: () => Navigator.pop(d, true),
-                            child: const Text('Eliminar', style: TextStyle(color: AppColors.peligro)),
+                            child: Text('Eliminar', style: TextStyle(color: AppColors.peligro)),
                           ),
                         ],
                       ),

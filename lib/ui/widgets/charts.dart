@@ -22,13 +22,13 @@ double _niceMax(double v) {
 Widget _monthPill(String text, {bool selected = false, bool compact = false}) => Container(
       padding: EdgeInsets.symmetric(horizontal: compact ? 3 : 7, vertical: 2),
       decoration: BoxDecoration(
-        color: selected ? AppColors.accion : AppColors.carbon,
+        color: selected ? AppColors.accion : (AppColors.apagon ? AppColors.borde : AppColors.carbon),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         text,
         style: TextStyle(
-          color: Colors.white,
+          color: selected ? AppColors.sobreAccion : (AppColors.apagon ? AppColors.carbon : Colors.white),
           fontSize: compact ? 7.5 : 9,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.2,
@@ -36,7 +36,7 @@ Widget _monthPill(String text, {bool selected = false, bool compact = false}) =>
       ),
     );
 
-const _axisStyle = TextStyle(fontSize: 9, color: AppColors.tenue, fontWeight: FontWeight.w500);
+TextStyle get _axisStyle => TextStyle(fontSize: 9, color: AppColors.tenue, fontWeight: FontWeight.w500);
 
 FlTitlesData _titles({
   required List<MonthTotals> months,
@@ -93,15 +93,15 @@ FlTitlesData _titles({
 FlGridData _grid(double interval) => FlGridData(
       drawVerticalLine: false,
       horizontalInterval: interval,
-      getDrawingHorizontalLine: (_) => const FlLine(color: AppColors.borde, strokeWidth: 1, dashArray: [3, 3]),
+      getDrawingHorizontalLine: (_) => FlLine(color: AppColors.borde, strokeWidth: 1, dashArray: [3, 3]),
     );
 
 BarTouchTooltipData _tooltip(String Function(BarChartRodData rod, int rodIndex) text) => BarTouchTooltipData(
-      getTooltipColor: (_) => AppColors.carbon,
+      getTooltipColor: (_) => AppColors.relleno,
       tooltipBorderRadius: BorderRadius.circular(8),
       getTooltipItem: (g, gi, rod, ri) => BarTooltipItem(
         text(rod, ri),
-        const TextStyle(fontFamily: appFont, color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+        TextStyle(fontFamily: appFont, color: AppColors.sobreRelleno, fontSize: 11, fontWeight: FontWeight.w600),
       ),
     );
 
@@ -160,7 +160,7 @@ class ComparisonBarChart extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _Legend(color: AppColors.ingreso, text: 'INGRESOS'),
@@ -302,7 +302,7 @@ class _CategoryPieState extends State<CategoryPie> {
                       fontFamily: appFont,
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.isDark(_colorAt(i)) ? Colors.white : AppColors.carbon,
+                      color: AppColors.isDark(_colorAt(i)) ? Colors.white : const Color(0xFF3F3F3F),
                     ),
                   ),
               ],
@@ -334,14 +334,14 @@ class _CategoryPieState extends State<CategoryPie> {
                       ),
                       Text(
                         '${(shown[i].cents * 100 / total).toStringAsFixed(0)}%',
-                        style: const TextStyle(fontSize: 12, color: AppColors.tenue, fontWeight: FontWeight.w600),
+                        style: TextStyle(fontSize: 12, color: AppColors.tenue, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
                 ),
               if (data.length > shown.length)
                 Text('+${data.length - shown.length} más',
-                    style: const TextStyle(fontSize: 11, color: AppColors.tenue)),
+                    style: TextStyle(fontSize: 11, color: AppColors.tenue)),
             ],
           ),
         ),
@@ -380,11 +380,11 @@ class BalanceLineChart extends StatelessWidget {
           titlesData: _titles(months: months, interval: top / 2),
           lineTouchData: LineTouchData(
             touchTooltipData: LineTouchTooltipData(
-              getTooltipColor: (_) => AppColors.carbon,
+              getTooltipColor: (_) => AppColors.relleno,
               getTooltipItems: (spots) => spots
                   .map((s) => LineTooltipItem(
                         '${formatAmount((s.y * 100).round())} $currency',
-                        const TextStyle(fontFamily: appFont, color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                        TextStyle(fontFamily: appFont, color: AppColors.sobreRelleno, fontSize: 11, fontWeight: FontWeight.w600),
                       ))
                   .toList(),
             ),
@@ -401,7 +401,7 @@ class BalanceLineChart extends StatelessWidget {
                   radius: 3.5,
                   color: s.y >= 0 ? AppColors.ingreso : AppColors.gasto,
                   strokeWidth: 1.5,
-                  strokeColor: Colors.white,
+                  strokeColor: AppColors.superficie,
                 ),
               ),
               belowBarData: BarAreaData(
@@ -430,7 +430,7 @@ class _Legend extends StatelessWidget {
         children: [
           Container(width: 9, height: 9, color: color),
           const SizedBox(width: 6),
-          Text(text, style: const TextStyle(fontSize: 11, color: AppColors.tenue, fontWeight: FontWeight.w500)),
+          Text(text, style: TextStyle(fontSize: 11, color: AppColors.tenue, fontWeight: FontWeight.w500)),
         ],
       );
 }

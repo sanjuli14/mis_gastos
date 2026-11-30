@@ -8,6 +8,7 @@ import '../../state/app_state.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
 import 'accounts_page.dart';
+import 'loans_page.dart';
 import 'bank_page.dart';
 import 'movement_detail.dart';
 import 'movements_page.dart';
@@ -44,7 +45,7 @@ class HomePage extends StatelessWidget {
                                 s.userName.isEmpty ? 'Hola' : s.userName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.sobrePrimario,
                                   fontSize: 24,
                                   fontWeight: FontWeight.w700,
@@ -64,7 +65,7 @@ class HomePage extends StatelessWidget {
                         IconButton.filled(
                           tooltip: 'Banca móvil',
                           style: IconButton.styleFrom(
-                            backgroundColor: Colors.white.withValues(alpha: 0.45),
+                            backgroundColor: AppColors.realce(0.45),
                             foregroundColor: AppColors.carbon,
                             fixedSize: const Size(44, 44),
                           ),
@@ -91,7 +92,7 @@ class HomePage extends StatelessWidget {
                       label: 'Total ahorrado',
                       cents: s.totalSaved(s.viewCurrency),
                       icon: Icons.savings_outlined,
-                      iconColor: AppColors.morado,
+                      iconColor: AppColors.ahorro,
                       size: 42,
                       caption: _accountsCaption(s.accountsOf(s.viewCurrency).length),
                       onTap: () => Navigator.push(
@@ -130,6 +131,7 @@ class HomePage extends StatelessWidget {
             ),
           ),
           const SliverToBoxAdapter(child: AccountsStrip()),
+          const SliverToBoxAdapter(child: _LoansCard()),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -181,6 +183,43 @@ class HomePage extends StatelessWidget {
   }
 }
 
+/// Acceso a préstamos y fiados con lo pendiente de cada lado.
+class _LoansCard extends StatelessWidget {
+  const _LoansCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final c = s.viewCurrency;
+    final owed = s.loansPending(LoanKind.meDeben, c);
+    final owe = s.loansPending(LoanKind.debo, c);
+    final sub = owed == 0 && owe == 0
+        ? 'Lleva quién te debe y recuérdaselo por WhatsApp'
+        : [
+            if (owed > 0) 'Te deben ${money(context, owed, currency: c)}',
+            if (owe > 0) 'Debes ${money(context, owe, currency: c)}',
+          ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      child: Material(
+        color: AppColors.superficie,
+        borderRadius: BorderRadius.circular(14),
+        child: ListTile(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          leading: CircleAvatar(
+            backgroundColor: AppColors.seleccion,
+            child: Icon(Icons.handshake_outlined, color: AppColors.accion),
+          ),
+          title: const Text('Préstamos y fiados', style: TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text(sub, style: TextStyle(fontSize: 12, color: AppColors.tenue)),
+          trailing: Icon(Icons.chevron_right, color: AppColors.tenue),
+          onTap: () => openLoans(context),
+        ),
+      ),
+    );
+  }
+}
+
 String _accountsCaption(int n) => switch (n) {
       0 => 'Crea tus cuentas para ver lo ahorrado',
       1 => 'En 1 cuenta',
@@ -201,13 +240,13 @@ class _MonthStats extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.55),
+        color: AppColors.realce(0.55),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         children: [
           Text('EN ${monthName.toUpperCase()}',
-              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.tenue, letterSpacing: 0.6)),
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.tenue, letterSpacing: 0.6)),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -216,7 +255,7 @@ class _MonthStats extends StatelessWidget {
               _Stat(
                 label: saved >= 0 ? 'Ahorraste' : 'Te faltó',
                 cents: saved,
-                color: saved >= 0 ? AppColors.morado : AppColors.gastoTexto,
+                color: saved >= 0 ? AppColors.ahorro : AppColors.gastoTexto,
                 sign: true,
               ),
             ],
@@ -244,7 +283,7 @@ class _Stat extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
             child: Column(
               children: [
-                Text(label, style: const TextStyle(fontSize: 11.5, color: AppColors.grafito)),
+                Text(label, style: TextStyle(fontSize: 11.5, color: AppColors.grafito)),
                 const SizedBox(height: 2),
                 AmountText(cents, size: 18, color: color, showSign: sign),
               ],

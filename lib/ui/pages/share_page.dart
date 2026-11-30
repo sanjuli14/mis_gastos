@@ -51,7 +51,7 @@ class SharePage extends StatelessWidget {
             ),
           ),
           if (!ready)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text(
                 'El enlace de descarga aún no está configurado.',
@@ -66,6 +66,11 @@ class SharePage extends StatelessWidget {
 }
 
 /// Tarjeta de presentación: icono, nombre, lema, funciones y enlace.
+// La tarjeta se comparte como imagen: siempre con sus colores claros,
+// sin importar el tema o el modo apagón.
+const _texto = Color(0xFF3F3F3F);
+const _tenue = Color(0xFF6A6E74);
+
 class AppPromoCard extends StatelessWidget {
   const AppPromoCard({super.key});
 
@@ -77,11 +82,11 @@ class AppPromoCard extends StatelessWidget {
     Icons.lock_rounded,
   ];
   static const _featureColors = [
-    AppColors.anil,
-    AppColors.naranja,
-    AppColors.morado,
-    AppColors.mostaza,
-    AppColors.rojo,
+    AppColors.billete,
+    AppColors.canela,
+    AppColors.cuero,
+    Color(0xFF2F6B4C),
+    AppColors.negro,
   ];
 
   @override
@@ -92,7 +97,7 @@ class AppPromoCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
-          BoxShadow(color: AppColors.morado.withValues(alpha: 0.18), blurRadius: 32, offset: const Offset(0, 14)),
+          BoxShadow(color: AppColors.negro.withValues(alpha: 0.18), blurRadius: 32, offset: const Offset(0, 14)),
         ],
       ),
       child: Column(
@@ -106,7 +111,7 @@ class AppPromoCard extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [AppColors.anil, AppColors.morado],
+                colors: [AppColors.negro, Color(0xFF2B2117)],
               ),
             ),
             child: Stack(
@@ -120,7 +125,7 @@ class AppPromoCard extends StatelessWidget {
                 Positioned(
                   right: 30,
                   bottom: -90,
-                  child: _Circle(size: 110, color: AppColors.naranja.withValues(alpha: 0.25)),
+                  child: _Circle(size: 110, color: AppColors.tostado.withValues(alpha: 0.6)),
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,7 +135,7 @@ class AppPromoCard extends StatelessWidget {
                       height: 72,
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.negro,
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 16, offset: const Offset(0, 6)),
@@ -138,7 +143,7 @@ class AppPromoCard extends StatelessWidget {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(14),
-                        child: Image.asset('assets/icono.png', fit: BoxFit.cover),
+                        child: Image.asset(appLogo, fit: BoxFit.cover),
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -172,9 +177,9 @@ class AppPromoCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'CONTROLA TU DINERO, FÁCIL',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.tenue, letterSpacing: 0.8),
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _tenue, letterSpacing: 0.8),
                 ),
                 const SizedBox(height: 14),
                 for (var i = 0; i < AppInfo.features.length; i++)
@@ -198,10 +203,10 @@ class AppPromoCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(AppInfo.features[i].$1,
-                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: _texto)),
                               const SizedBox(height: 1),
                               Text(AppInfo.features[i].$2,
-                                  style: const TextStyle(fontSize: 13, color: AppColors.tenue, height: 1.3)),
+                                  style: TextStyle(fontSize: 13, color: _tenue, height: 1.3)),
                             ],
                           ),
                         ),
@@ -216,16 +221,16 @@ class AppPromoCard extends StatelessWidget {
             margin: const EdgeInsets.fromLTRB(18, 0, 18, 18),
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             decoration: BoxDecoration(
-              color: AppColors.fondo,
+              color: const Color(0xFFF6F5F1),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.borde),
+              border: Border.all(color: const Color(0xFFE4E2DA)),
             ),
             child: Row(
               children: [
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: BoxDecoration(color: AppColors.anil, borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: AppColors.tostado, borderRadius: BorderRadius.circular(10)),
                   child: const Icon(Icons.download_rounded, color: Colors.white, size: 20),
                 ),
                 const SizedBox(width: 12),
@@ -233,17 +238,17 @@ class AppPromoCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Descárgala gratis', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                      const Text('Descárgala gratis', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: _texto)),
                       Text(
                         AppInfo.hasRepoUrl ? AppInfo.downloadUrl.replaceFirst(RegExp(r'^https?://'), '') : 'Enlace próximamente',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, color: AppColors.anil, fontWeight: FontWeight.w500),
+                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF8A6547), fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
                 ),
-                Text('v${AppInfo.version}', style: const TextStyle(fontSize: 11, color: AppColors.tenue)),
+                Text('v${AppInfo.version}', style: TextStyle(fontSize: 11, color: _tenue)),
               ],
             ),
           ),

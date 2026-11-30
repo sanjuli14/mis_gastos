@@ -433,3 +433,88 @@ class Transfer {
         createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
       );
 }
+
+/// Préstamos y fiados: lo que me deben o lo que debo yo.
+enum LoanKind {
+  meDeben,
+  debo;
+
+  static LoanKind fromName(String? v) => v == 'debo' ? debo : meDeben;
+}
+
+class Loan {
+  final int? id;
+  final LoanKind kind;
+  final String person;
+
+  /// Teléfono para el recordatorio por WhatsApp (puede ir vacío).
+  final String phone;
+  final int amountCents;
+
+  /// Lo que ya se ha devuelto (abonos).
+  final int paidCents;
+  final Currency currency;
+  final DateTime date;
+  final DateTime? dueDate;
+  final String note;
+  final DateTime createdAt;
+
+  const Loan({
+    this.id,
+    required this.kind,
+    required this.person,
+    this.phone = '',
+    required this.amountCents,
+    this.paidCents = 0,
+    required this.currency,
+    required this.date,
+    this.dueDate,
+    this.note = '',
+    required this.createdAt,
+  });
+
+  int get pendingCents => (amountCents - paidCents).clamp(0, amountCents);
+  bool get settled => paidCents >= amountCents;
+
+  Loan copyWith({int? id, int? paidCents}) => Loan(
+        id: id ?? this.id,
+        kind: kind,
+        person: person,
+        phone: phone,
+        amountCents: amountCents,
+        paidCents: paidCents ?? this.paidCents,
+        currency: currency,
+        date: date,
+        dueDate: dueDate,
+        note: note,
+        createdAt: createdAt,
+      );
+
+  Map<String, Object?> toMap() => {
+        if (id != null) 'id': id,
+        'kind': kind.name,
+        'person': person,
+        'phone': phone,
+        'amount_cents': amountCents,
+        'paid_cents': paidCents,
+        'currency': currency.name,
+        'date': date.millisecondsSinceEpoch,
+        'due_date': dueDate?.millisecondsSinceEpoch,
+        'note': note,
+        'created_at': createdAt.millisecondsSinceEpoch,
+      };
+
+  factory Loan.fromMap(Map<String, Object?> m) => Loan(
+        id: m['id'] as int,
+        kind: LoanKind.fromName(m['kind'] as String?),
+        person: m['person'] as String,
+        phone: (m['phone'] as String?) ?? '',
+        amountCents: m['amount_cents'] as int,
+        paidCents: (m['paid_cents'] as int?) ?? 0,
+        currency: Currency.fromName(m['currency'] as String?),
+        date: DateTime.fromMillisecondsSinceEpoch(m['date'] as int),
+        dueDate: m['due_date'] == null ? null : DateTime.fromMillisecondsSinceEpoch(m['due_date'] as int),
+        note: (m['note'] as String?) ?? '',
+        createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
+      );
+}

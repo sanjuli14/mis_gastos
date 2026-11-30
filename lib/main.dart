@@ -35,6 +35,7 @@ Future<void> main() async {
   final db = await AppDatabase.open();
   final prefs = await SharedPreferences.getInstance();
   final state = AppState(db, prefs);
+  state.applyAppearance();
   await state.load();
   HomeWidgetSync.attach(state);
 
@@ -53,6 +54,7 @@ class MisBalasApp extends StatefulWidget {
 
 class _MisBalasAppState extends State<MisBalasApp> with WidgetsBindingObserver {
   StreamSubscription<Uri?>? _widgetClicks;
+  Object? _appearance;
 
   @override
   void initState() {
@@ -93,11 +95,26 @@ class _MisBalasAppState extends State<MisBalasApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final onboarded = context.select<AppState, bool>((s) => s.onboarded);
+    final appearance = context.select<AppState, (AppTheme, bool)>((s) => (s.appTheme, s.apagon));
+    if (_appearance != null && _appearance != appearance) {
+      // Los colores son estáticos: al cambiar el tema se redibuja todo el árbol.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _rebuildAll(context as Element);
+      });
+    }
+    _appearance = appearance;
+    if (!kIsWeb) {
+      SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+        systemNavigationBarColor: AppColors.superficie,
+        systemNavigationBarIconBrightness: AppColors.apagon ? Brightness.light : Brightness.dark,
+      ));
+    }
     return MaterialApp(
       navigatorKey: navigatorKey,
       title: 'Mis Balas',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      themeAnimationDuration: AppColors.apagon ? Duration.zero : kThemeAnimationDuration,
       locale: const Locale('es'),
       supportedLocales: const [Locale('es')],
       localizationsDelegates: const [
@@ -108,4 +125,9 @@ class _MisBalasAppState extends State<MisBalasApp> with WidgetsBindingObserver {
       home: onboarded ? const AppShell() : const OnboardingPage(),
     );
   }
+}
+
+void _rebuildAll(Element e) {
+  e.markNeedsBuild();
+  e.visitChildren(_rebuildAll);
 }

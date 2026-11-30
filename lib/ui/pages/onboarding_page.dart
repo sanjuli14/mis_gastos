@@ -40,11 +40,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
             Center(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(28),
-                child: Image.asset('assets/icono.png', width: 120, height: 120, fit: BoxFit.cover),
+                child: Image.asset(appLogo, width: 120, height: 120, fit: BoxFit.cover),
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Mis Balas',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.sobrePrimario, fontSize: 34, fontWeight: FontWeight.w800),

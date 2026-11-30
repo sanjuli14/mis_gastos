@@ -123,7 +123,7 @@ class BankPage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Toca un código y se marca al instante; responde el menú en la ventana del USSD. '
                     'La primera vez se pide el permiso de llamadas. Si el banco lo pide, autentícate primero.',
                     textAlign: TextAlign.center,
@@ -137,7 +137,7 @@ class BankPage extends StatelessWidget {
             SectionTitle(g.title),
             for (final c in g.codes) _CodeTile(code: c),
           ],
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(24, 20, 24, 0),
             child: Text(
               'Mantén pulsado un código para copiarlo. Los códigos son los publicados por Transfermóvil '
@@ -177,7 +177,7 @@ class _Quick extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(code.icon, color: primary ? Colors.white : AppColors.accion, size: 22),
+                Icon(code.icon, color: primary ? AppColors.sobreAccion : AppColors.accion, size: 22),
                 const SizedBox(height: 8),
                 Text(code.name,
                     maxLines: 1,
@@ -185,12 +185,12 @@ class _Quick extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 13.5,
-                      color: primary ? Colors.white : AppColors.carbon,
+                      color: primary ? AppColors.sobreAccion : AppColors.carbon,
                     )),
                 Text(code.display,
                     style: TextStyle(
                       fontSize: 12,
-                      color: (primary ? Colors.white : AppColors.carbon).withValues(alpha: 0.7),
+                      color: (primary ? AppColors.sobreAccion : AppColors.carbon).withValues(alpha: 0.7),
                     )),
               ],
             ),
@@ -210,7 +210,7 @@ class _CodeTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 3),
       child: Material(
-        color: Colors.white,
+        color: AppColors.superficie,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -235,11 +235,11 @@ class _CodeTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(code.name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14)),
-                      Text(code.display, style: const TextStyle(fontSize: 12, color: AppColors.tenue)),
+                      Text(code.display, style: TextStyle(fontSize: 12, color: AppColors.tenue)),
                     ],
                   ),
                 ),
-                const Icon(Icons.call_rounded, size: 20, color: AppColors.accion),
+                Icon(Icons.call_rounded, size: 20, color: AppColors.accion),
               ],
             ),
           ),

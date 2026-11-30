@@ -10,6 +10,9 @@ import '../widgets/common.dart';
 
 /// Colores disponibles para las cuentas.
 const _accountColors = [
+  AppColors.billete,
+  AppColors.cuero,
+  AppColors.canela,
   AppColors.anil,
   AppColors.morado,
   AppColors.naranja,
@@ -17,7 +20,7 @@ const _accountColors = [
   AppColors.rojo,
   AppColors.lavanda,
   AppColors.granate,
-  AppColors.carbon,
+  Color(0xFF3F3F3F),
 ];
 
 Future<Account?> openAccountEditor(BuildContext context, {Account? editing, Currency? currency}) =>
@@ -68,7 +71,9 @@ class _AccountEditorPageState extends State<AccountEditorPage> {
       createdAt: e?.createdAt ?? DateTime.now(),
     );
     final saved = await s.saveAccount(a);
-    if (mounted) Navigator.pop(context, saved);
+    if (!mounted) return;
+    savedFeedback(context);
+    Navigator.pop(context, saved);
   }
 
   @override
@@ -77,14 +82,14 @@ class _AccountEditorPageState extends State<AccountEditorPage> {
     final e = widget.editing;
     // Con transferencias, cambiar la moneda alteraría montos ya convertidos.
     final currencyLocked = e != null && s.transfersOf(e).isNotEmpty;
-    const label = TextStyle(fontWeight: FontWeight.w700, color: AppColors.grafito, fontSize: 13);
+    final label = TextStyle(fontWeight: FontWeight.w700, color: AppColors.grafito, fontSize: 13);
 
     return Scaffold(
       appBar: CurvedAppBar(title: e == null ? 'Nueva cuenta' : 'Editar cuenta'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         children: [
-          const Text('Nombre', style: label),
+          Text('Nombre', style: label),
           const SizedBox(height: 8),
           TextField(
             controller: _name,
@@ -95,7 +100,7 @@ class _AccountEditorPageState extends State<AccountEditorPage> {
             decoration: const InputDecoration(hintText: 'Ej. Efectivo USD, PayPal…', counterText: ''),
           ),
           const SizedBox(height: 16),
-          const Text('Moneda', style: label),
+          Text('Moneda', style: label),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -107,27 +112,27 @@ class _AccountEditorPageState extends State<AccountEditorPage> {
                   selected: _currency == c,
                   onSelected: currencyLocked ? null : (_) => setState(() => _currency = c),
                   selectedColor: AppColors.accion,
-                  labelStyle: TextStyle(fontWeight: FontWeight.w700, color: _currency == c ? Colors.white : AppColors.carbon),
+                  labelStyle: TextStyle(fontWeight: FontWeight.w700, color: _currency == c ? AppColors.sobreAccion : AppColors.carbon),
                 ),
             ],
           ),
           if (currencyLocked)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text('La moneda no se puede cambiar porque la cuenta tiene transferencias.',
                   style: TextStyle(fontSize: 12, color: AppColors.tenue)),
             ),
           const SizedBox(height: 16),
-          const Text('¿Cuánto hay ahora en la cuenta? (saldo inicial)', style: label),
+          Text('¿Cuánto hay ahora en la cuenta? (saldo inicial)', style: label),
           const SizedBox(height: 8),
           AmountField(controller: _initial, currency: _currency),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Lo que tenías antes de empezar a anotar. A partir de aquí la app suma ingresos y resta gastos.',
             style: TextStyle(fontSize: 12, color: AppColors.tenue),
           ),
           const SizedBox(height: 16),
-          const Text('Icono', style: label),
+          Text('Icono', style: label),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -151,7 +156,7 @@ class _AccountEditorPageState extends State<AccountEditorPage> {
             ],
           ),
           const SizedBox(height: 16),
-          const Text('Color', style: label),
+          Text('Color', style: label),
           const SizedBox(height: 8),
           Wrap(
             spacing: 10,

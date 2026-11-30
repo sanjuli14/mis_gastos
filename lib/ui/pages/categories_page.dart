@@ -66,17 +66,17 @@ class _List extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Material(
-            color: Colors.white,
+            color: AppColors.superficie,
             borderRadius: BorderRadius.circular(14),
             child: ListTile(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               leading: CategoryIcon(c),
               title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(uses == 1 ? '1 movimiento' : '$uses movimientos',
-                  style: const TextStyle(fontSize: 12, color: AppColors.tenue)),
+                  style: TextStyle(fontSize: 12, color: AppColors.tenue)),
               onTap: () => showCategoryEditor(context, type: type, editing: c),
               trailing: IconButton(
-                icon: const Icon(Icons.delete_outline, color: AppColors.tenue),
+                icon: Icon(Icons.delete_outline, color: AppColors.tenue),
                 tooltip: 'Eliminar',
                 onPressed: () => _delete(context, c, uses),
               ),
@@ -100,7 +100,7 @@ class _List extends StatelessWidget {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Eliminar', style: TextStyle(color: AppColors.peligro)),
+            child: Text('Eliminar', style: TextStyle(color: AppColors.peligro)),
           ),
         ],
       ),

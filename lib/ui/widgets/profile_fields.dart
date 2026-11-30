@@ -8,24 +8,6 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
 
-/// Avatares como iconos (los emojis en web necesitan descargar una fuente).
-const avatarOptions = <String, IconData>{
-  'cara': Icons.sentiment_satisfied_alt,
-  'genial': Icons.sentiment_very_satisfied,
-  'persona': Icons.person,
-  'mujer': Icons.face_3,
-  'hombre': Icons.face_6,
-  'estrella': Icons.star,
-  'corona': Icons.workspace_premium,
-  'cohete': Icons.rocket_launch,
-  'mascota': Icons.pets,
-  'planta': Icons.eco,
-  'rayo': Icons.bolt,
-  'diamante': Icons.diamond,
-};
-
-IconData avatarIcon(String key) => avatarOptions[key] ?? Icons.sentiment_satisfied_alt;
-
 /// Campos de perfil compartidos entre bienvenida y ajustes.
 class ProfileFields extends StatelessWidget {
   const ProfileFields({
@@ -58,12 +40,12 @@ class ProfileFields extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined, color: AppColors.accion),
+              leading: Icon(Icons.photo_library_outlined, color: AppColors.accion),
               title: const Text('Elegir de la galería'),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined, color: AppColors.accion),
+              leading: Icon(Icons.photo_camera_outlined, color: AppColors.accion),
               title: const Text('Tomar una foto'),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
@@ -96,11 +78,12 @@ class ProfileFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const label = TextStyle(fontWeight: FontWeight.w700, color: AppColors.grafito, fontSize: 13);
+    final label = TextStyle(fontWeight: FontWeight.w700, color: AppColors.grafito, fontSize: 13);
+    final shown = avatar == AppState.fotoAvatar ? photo : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('¿Cómo te llamas?', style: label),
+        Text('¿Cómo te llamas?', style: label),
         const SizedBox(height: 8),
         TextField(
           controller: name,
@@ -109,7 +92,7 @@ class ProfileFields extends StatelessWidget {
           decoration: const InputDecoration(hintText: 'Tu nombre', counterText: ''),
         ),
         const SizedBox(height: 18),
-        const Text('Moneda principal', style: label),
+        Text('Moneda principal', style: label),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -121,52 +104,42 @@ class ProfileFields extends StatelessWidget {
                 selected: currency == c,
                 onSelected: (_) => onCurrency(c),
                 selectedColor: AppColors.seleccion,
-                labelStyle: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.carbon),
+                labelStyle: TextStyle(fontWeight: FontWeight.w700, color: AppColors.carbon),
               ),
           ],
         ),
         const SizedBox(height: 18),
-        const Text('Avatar', style: label),
+        Text('Foto de perfil', style: label),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Row(
           children: [
-            if (onPhoto != null)
-              GestureDetector(
-                onTap: () => _pickPhoto(context),
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.seleccion,
-                    border: Border.all(
-                      color: avatar == AppState.fotoAvatar ? AppColors.accion : Colors.transparent,
-                      width: 2,
-                    ),
-                    image: photo == null ? null : DecorationImage(image: MemoryImage(photo!), fit: BoxFit.cover),
+            GestureDetector(
+              onTap: onPhoto == null ? null : () => _pickPhoto(context),
+              child: Container(
+                width: 64,
+                height: 64,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.negro,
+                  image: DecorationImage(
+                    image: shown == null ? const AssetImage(appLogo) : MemoryImage(shown),
+                    fit: BoxFit.cover,
                   ),
-                  child: photo == null
-                      ? const Icon(Icons.add_a_photo_outlined, color: AppColors.accion, size: 21)
-                      : null,
                 ),
               ),
-            for (final a in avatarOptions.keys)
-              GestureDetector(
-                onTap: () => onAvatar(a),
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: avatar == a ? AppColors.seleccion : AppColors.fondo,
-                    border: Border.all(color: avatar == a ? AppColors.accion : Colors.transparent, width: 2),
-                  ),
-                  child: Icon(avatarOptions[a], color: AppColors.carbon, size: 24),
-                ),
+            ),
+            const SizedBox(width: 12),
+            if (onPhoto != null)
+              TextButton.icon(
+                onPressed: () => _pickPhoto(context),
+                icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                label: Text(shown == null ? 'Poner foto' : 'Cambiar'),
+              ),
+            if (shown != null)
+              TextButton(
+                onPressed: () => onAvatar(AppState.avatarPorDefecto),
+                child: const Text('Quitar'),
               ),
           ],
         ),

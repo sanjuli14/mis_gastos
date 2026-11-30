@@ -17,7 +17,7 @@ class SuccessPage extends StatelessWidget {
     final s = context.read<AppState>();
     final cat = s.categoryById(movement.categoryId);
     final isIncome = movement.type == TxType.ingreso;
-    final line = Divider(color: AppColors.carbon.withValues(alpha: 0.18), height: 34, thickness: 1);
+    final line = Divider(color: AppColors.sobrePrimario.withValues(alpha: 0.18), height: 34, thickness: 1);
 
     return Scaffold(
       backgroundColor: AppColors.primario,
@@ -32,8 +32,8 @@ class SuccessPage extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 8),
                   child: IconButton.filled(
                     style: IconButton.styleFrom(
-                      backgroundColor: Colors.white.withValues(alpha: 0.35),
-                      foregroundColor: AppColors.carbon,
+                      backgroundColor: AppColors.realce(0.35),
+                      foregroundColor: AppColors.sobrePrimario,
                     ),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close_rounded, size: 20),
@@ -50,17 +50,17 @@ class SuccessPage extends StatelessWidget {
                 child: Container(
                   width: 64,
                   height: 64,
-                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.superficie, shape: BoxShape.circle),
                   child: Icon(Icons.check_rounded, size: 38, color: isIncome ? AppColors.ingreso : AppColors.gasto),
                 ),
               ),
               const SizedBox(height: 18),
               Text(
                 isIncome ? '¡Ingreso añadido!' : '¡Gasto añadido!',
-                style: const TextStyle(color: AppColors.carbon, fontSize: 17, fontWeight: FontWeight.w600),
+                style: TextStyle(color: AppColors.sobrePrimario, fontSize: 17, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 10),
-              AmountText(movement.amountCents, size: 52, currency: movement.currency),
+              AmountText(movement.amountCents, size: 52, currency: movement.currency, color: AppColors.sobrePrimario),
               line,
               _Info('Cuenta', s.accountById(movement.accountId)?.name ?? 'Sin cuenta'),
               _Info('Moneda', movement.currency.label),
@@ -72,7 +72,7 @@ class SuccessPage extends StatelessWidget {
               Text(
                 'AÑADIDO EL ${formatDate(movement.createdAt).toUpperCase()}',
                 style: TextStyle(
-                  color: AppColors.carbon.withValues(alpha: 0.65),
+                  color: AppColors.sobrePrimario.withValues(alpha: 0.65),
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.4,
@@ -102,12 +102,12 @@ class _Info extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(
           children: [
-            Text(k, style: const TextStyle(color: AppColors.carbon, fontWeight: FontWeight.w700, fontSize: 15)),
+            Text(k, style: TextStyle(color: AppColors.sobrePrimario, fontWeight: FontWeight.w700, fontSize: 15)),
             const Spacer(),
             Flexible(
               child: Text(v,
                   textAlign: TextAlign.right,
-                  style: TextStyle(color: AppColors.carbon.withValues(alpha: 0.85), fontSize: 15)),
+                  style: TextStyle(color: AppColors.sobrePrimario.withValues(alpha: 0.85), fontSize: 15)),
             ),
           ],
         ),

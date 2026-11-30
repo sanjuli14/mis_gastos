@@ -44,7 +44,7 @@ class _AppShellState extends State<AppShell> {
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.superficie,
           boxShadow: [BoxShadow(color: AppColors.carbon.withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, -4))],
         ),
         child: SafeArea(
@@ -192,9 +192,9 @@ class _SheetOption extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(label,
-                    style: const TextStyle(color: AppColors.sobrePrimario, fontWeight: FontWeight.w600, fontSize: 15)),
+                    style: TextStyle(color: AppColors.sobrePrimario, fontWeight: FontWeight.w600, fontSize: 15)),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.sobrePrimario),
+              Icon(Icons.chevron_right_rounded, color: AppColors.sobrePrimario),
             ],
           ),
         ),

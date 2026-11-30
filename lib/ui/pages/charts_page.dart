@@ -62,14 +62,14 @@ class _ChartsPageState extends State<ChartsPage> {
                   ),
                   const CurrencySwitcher(),
                   const SizedBox(height: 10),
-                  const Text('BALANCE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.4)),
-                  AmountText(inc - exp, size: 42),
+                  Text('BALANCE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.4, color: AppColors.sobrePrimario)),
+                  AmountText(inc - exp, size: 42, tapToHide: true, color: AppColors.sobrePrimario),
                   const SizedBox(height: 14),
                   Row(
                     children: [
                       _Kpi('Ingresos', money(context, inc), AppColors.ingreso),
                       _Kpi('Gastos', money(context, exp), AppColors.gasto),
-                      _Kpi('Ahorro', savingsRate == null ? '—' : '${savingsRate.toStringAsFixed(0)}%', AppColors.morado),
+                      _Kpi('Ahorro', savingsRate == null ? '—' : '${savingsRate.toStringAsFixed(0)}%', AppColors.ahorro),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -121,7 +121,7 @@ class _ChartsPageState extends State<ChartsPage> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: ColoredBox(
-                color: Colors.white,
+                color: AppColors.superficie,
                 child: Column(
                   children: [
                     const _MonthRow(month: 'Mes', inc: 'Ingresos', exp: 'Gastos', bal: 'Balance', header: true),
@@ -129,9 +129,9 @@ class _ChartsPageState extends State<ChartsPage> {
                       if (m.ingresos > 0 || m.gastos > 0)
                         _MonthRow(
                           month: monthShort(m.month),
-                          inc: formatAmount(m.ingresos, decimals: false),
-                          exp: formatAmount(m.gastos, decimals: false),
-                          bal: formatAmount(m.balance, decimals: false),
+                          inc: s.hideAmounts ? hiddenAmount : formatAmount(m.ingresos, decimals: false),
+                          exp: s.hideAmounts ? hiddenAmount : formatAmount(m.gastos, decimals: false),
+                          bal: s.hideAmounts ? hiddenAmount : formatAmount(m.balance, decimals: false),
                           negative: m.balance < 0,
                         ),
                     if (active == 0)
@@ -173,7 +173,7 @@ class _Kpi extends StatelessWidget {
               ],
             ),
             FittedBox(
-              child: Text(value, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              child: Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.sobrePrimario)),
             ),
           ],
         ),
@@ -203,7 +203,7 @@ class _MonthRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
         color: header ? AppColors.seleccion : null,
-        border: const Border(bottom: BorderSide(color: AppColors.borde)),
+        border: Border(bottom: BorderSide(color: AppColors.borde)),
       ),
       child: Row(
         children: [

@@ -10,7 +10,7 @@ class AppDatabase {
   AppDatabase._(this.db);
   final Database db;
 
-  static const _version = 5;
+  static const _version = 6;
 
   static Future<AppDatabase> open({String? path, DatabaseFactory? factory}) async {
     final f = factory ?? databaseFactory;
@@ -36,6 +36,7 @@ class AppDatabase {
                 'ALTER TABLE movements ADD COLUMN account_id INTEGER REFERENCES accounts(id) ON DELETE SET NULL');
             await assignOrphanMovements(db);
           }
+          if (oldV < 6) await _createLoans(db); // v6: préstamos y fiados
         },
         onCreate: (db, _) async {
           await _createAccounts(db);
@@ -66,6 +67,7 @@ class AppDatabase {
             )''');
           await db.execute('CREATE INDEX idx_mov_date ON movements(date)');
           await _createCards(db);
+          await _createLoans(db);
           await _seedCategories(db);
         },
       ),
@@ -89,6 +91,21 @@ class AppDatabase {
           phone TEXT NOT NULL DEFAULT '',
           color INTEGER NOT NULL,
           qr BLOB,
+          created_at INTEGER NOT NULL
+        )''');
+
+  static Future<void> _createLoans(DatabaseExecutor db) => db.execute('''
+        CREATE TABLE loans(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          kind TEXT NOT NULL,
+          person TEXT NOT NULL,
+          phone TEXT NOT NULL DEFAULT '',
+          amount_cents INTEGER NOT NULL,
+          paid_cents INTEGER NOT NULL DEFAULT 0,
+          currency TEXT NOT NULL,
+          date INTEGER NOT NULL,
+          due_date INTEGER,
+          note TEXT NOT NULL DEFAULT '',
           created_at INTEGER NOT NULL
         )''');
 
@@ -163,6 +180,18 @@ class AppDatabase {
 
   Future<void> deleteTransfer(int id) => db.delete('transfers', where: 'id = ?', whereArgs: [id]);
 
+  // ---------- Préstamos y fiados ----------
+  Future<List<Loan>> loans() async {
+    final rows = await db.query('loans', orderBy: 'date DESC, id DESC');
+    return rows.map(Loan.fromMap).toList();
+  }
+
+  Future<int> insertLoan(Loan l) => db.insert('loans', l.toMap());
+
+  Future<void> updateLoan(Loan l) => db.update('loans', l.toMap(), where: 'id = ?', whereArgs: [l.id]);
+
+  Future<void> deleteLoan(int id) => db.delete('loans', where: 'id = ?', whereArgs: [id]);
+
   // ---------- Tarjetas ----------
   Future<List<BankCard>> cards() async {
     final rows = await db.query('cards', orderBy: 'created_at');
@@ -222,6 +251,7 @@ class AppDatabase {
         'movements': await db.query('movements'),
         'accounts': await db.query('accounts'),
         'transfers': await db.query('transfers'),
+        'loans': await db.query('loans'),
         // El QR es binario: va en base64 dentro del JSON.
         'cards': [
           for (final c in await db.query('cards'))
@@ -238,7 +268,9 @@ class AppDatabase {
     final cards = ((data['cards'] as List?) ?? const []).cast<Map<String, dynamic>>();
     final accounts = ((data['accounts'] as List?) ?? const []).cast<Map<String, dynamic>>();
     final transfers = ((data['transfers'] as List?) ?? const []).cast<Map<String, dynamic>>();
+    final loans = ((data['loans'] as List?) ?? const []).cast<Map<String, dynamic>>();
     await db.transaction((tx) async {
+      await tx.delete('loans');
       await tx.delete('transfers');
       await tx.delete('movements');
       await tx.delete('accounts');
@@ -264,6 +296,9 @@ class AppDatabase {
       for (final t in transfers) {
         await tx.insert('transfers', Map<String, Object?>.from(t));
       }
+      for (final l in loans) {
+        await tx.insert('loans', Map<String, Object?>.from(l));
+      }
       // Respaldos anteriores a las cuentas: una cuenta por moneda.
       await assignOrphanMovements(tx);
       // Respaldos de versiones anteriores traen los colores de paletas viejas.
@@ -273,6 +308,7 @@ class AppDatabase {
 
   Future<void> wipe() => db.transaction((tx) async {
         await tx.delete('cards');
+        await tx.delete('loans');
         await tx.delete('transfers');
         await tx.delete('movements');
         await tx.delete('accounts');

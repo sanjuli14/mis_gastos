@@ -38,10 +38,10 @@ class NumericKeypad extends StatelessWidget {
                   onLongPress: k == '⌫' ? onLongDelete : null,
                   child: Center(
                     child: k == '⌫'
-                        ? const Icon(Icons.backspace_outlined, color: AppColors.carbon)
+                        ? Icon(Icons.backspace_outlined, color: AppColors.carbon)
                         : Text(
                             k,
-                            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w500, color: AppColors.carbon),
+                            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w500, color: AppColors.carbon),
                           ),
                   ),
                 ),

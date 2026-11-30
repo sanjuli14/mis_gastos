@@ -62,7 +62,7 @@ class _AccountChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: AppColors.superficie,
       borderRadius: BorderRadius.circular(16),
       elevation: 0,
       child: InkWell(
@@ -116,7 +116,7 @@ class _NewChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white.withValues(alpha: 0.7),
+        color: AppColors.realce(0.7),
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -141,7 +141,7 @@ class _NewChip extends StatelessWidget {
                     Text(label,
                         textAlign: TextAlign.center,
                         maxLines: 2,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.carbon)),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.carbon)),
                   ],
                 ),
               ),
@@ -210,7 +210,7 @@ class _AccountRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
         child: Material(
-          color: Colors.white,
+          color: AppColors.superficie,
           borderRadius: BorderRadius.circular(14),
           child: ListTile(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -218,7 +218,7 @@ class _AccountRow extends StatelessWidget {
             leading: AccountIcon(account),
             title: Text(account.name, style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text('Saldo inicial ${money(context, account.initialCents, currency: account.currency)}',
-                style: const TextStyle(fontSize: 12, color: AppColors.tenue)),
+                style: TextStyle(fontSize: 12, color: AppColors.tenue)),
             trailing: AmountText(
               balance,
               size: 18,
@@ -251,7 +251,7 @@ class AccountDetailPage extends StatelessWidget {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Eliminar', style: TextStyle(color: AppColors.peligro)),
+            child: Text('Eliminar', style: TextStyle(color: AppColors.peligro)),
           ),
         ],
       ),
@@ -302,7 +302,7 @@ class AccountDetailPage extends StatelessWidget {
               subtitle: a.currency.label,
               child: Column(
                 children: [
-                  AmountText(s.balanceOf(a), size: 38, currency: a.currency),
+                  AmountText(s.balanceOf(a), size: 38, currency: a.currency, tapToHide: true),
                   const SizedBox(height: 14),
                   Row(
                     children: [
@@ -348,7 +348,7 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) => Expanded(
         child: Column(
           children: [
-            Text(label, style: const TextStyle(fontSize: 11, color: AppColors.tenue)),
+            Text(label, style: TextStyle(fontSize: 11, color: AppColors.tenue)),
             FittedBox(child: Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color))),
           ],
         ),

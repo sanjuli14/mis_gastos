@@ -3,8 +3,33 @@ import 'package:flutter/material.dart';
 /// Fuente incluida en la app (Outfit, OFL). No se descarga de internet.
 const appFont = 'Outfit';
 
+/// Logo de la app (bolsa de dinero, sobre negro) y la versión recortada sin fondo.
+const appLogo = 'assets/logo.png';
+const appLogoClear = 'assets/logo_recortado.png';
+
+/// Temas de color: cada uno cambia el color de las cabeceras, la selección y
+/// los botones. "Balas" es el principal: café tostado con botones negros.
+enum AppTheme {
+  balas('Balas', Color(0xFF755B3C)),
+  anil('Añil', Color(0xFF463AF9)),
+  morado('Morado', Color(0xFF603F8B)),
+  verde('Verde', Color(0xFF2E7D5B)),
+  turquesa('Turquesa', Color(0xFF00838F));
+
+  const AppTheme(this.label, this.color);
+  final String label;
+
+  /// Color de las cabeceras (y de la muestra en Apariencia).
+  final Color color;
+
+  static AppTheme fromName(String? v) => values.firstWhere((t) => t.name == v, orElse: () => balas);
+}
+
 /// Paleta de Mis Balas: base neutra (blancos, beige y grises) para fondos,
 /// cabeceras y texto, más una paleta de acento para gráficos, categorías y botones.
+///
+/// Los roles no son constantes: cambian con el tema y el modo apagón
+/// ([apply]). Tras cambiarlos se redibuja toda la app.
 class AppColors {
   AppColors._();
 
@@ -15,8 +40,15 @@ class AppColors {
   static const arena = Color(0xFFBFBFB6);
   static const niebla = Color(0xFFACACAC);
   static const pizarra = Color(0xFF6A6E74);
-  static const grafito = Color(0xFF575757);
-  static const carbon = Color(0xFF3F3F3F);
+
+  // Paleta principal (la del logo)
+  static const negro = Color(0xFF000000); // --color-1
+  static const tostado = Color(0xFF755B3C); // café tostado (cabeceras)
+  static const cuero = Color(0xFFA07C5D); // --color-3
+  static const menta = Color(0xFFB0E8CA); // --color-4
+  static const crudo = Color(0xFFF8F6EB); // --color-5
+  static const canela = Color(0xFFDCA96B); // --color-6
+  static const billete = Color(0xFF62AE83); // --color-7
 
   // Acentos
   static const naranja = Color(0xFFDF8D4B); // --color-1
@@ -28,54 +60,137 @@ class AppColors {
   static const granate = Color(0xFFB30C11); // --color-7
   static const anil = Color(0xFF463AF9); // --color-8
 
+  /// Tema y modo actuales.
+  static AppTheme theme = AppTheme.balas;
+  static bool apagon = false;
+
+  // Texto (en modo apagón son claros)
+  static Color grafito = const Color(0xFF575757);
+  static Color carbon = const Color(0xFF3F3F3F);
+
   // Roles
-  static const primario = beige; // cabeceras, hoja de añadir, éxito
-  static const sobrePrimario = carbon; // texto sobre el primario
-  static const accion = anil; // botones principales, botón "+", selección fuerte
-  static const sobreAccion = blanco;
-  static const seleccion = Color(0xFFE6E4FE); // fondo suave de lo elegido (añil claro)
+  static Color primario = tostado; // cabeceras, hoja de añadir, éxito
+  static Color sobrePrimario = crudo; // texto sobre el primario
+  static Color accion = negro; // botones principales, botón "+", selección fuerte
+  static Color sobreAccion = blanco;
+  static Color seleccion = const Color(0xFFE6E4FE); // fondo suave de lo elegido
 
-  static const ingreso = anil;
-  static const ingresoClaro = Color(0xFFC4C0FD);
-  static const ingresoTexto = anil;
-  static const gasto = naranja;
-  static const gastoClaro = Color(0xFFF3D3B8);
-  static const gastoTexto = rojo;
+  static Color ingreso = billete;
+  static Color ingresoClaro = const Color(0xFFC4C0FD);
+  static Color ingresoTexto = const Color(0xFF3B8A5E);
+  static Color gasto = canela;
+  static Color gastoClaro = const Color(0xFFF3D3B8);
+  static Color gastoTexto = rojo;
 
-  static const fondo = Color(0xFFF6F5F1);
-  static const superficie = blanco;
-  static const gris = Color(0xFFEFEDE7);
-  static const tenue = pizarra;
-  static const borde = Color(0xFFE4E2DA);
-  static const peligro = granate;
+  static Color fondo = crudo;
+  static Color superficie = blanco;
+  static Color gris = const Color(0xFFEFEDE7);
+  static Color tenue = pizarra;
+  static Color borde = const Color(0xFFE4E2DA);
+  static Color peligro = granate;
+
+  /// Color de lo ahorrado (morado; más claro en modo apagón).
+  static Color ahorro = morado;
+
+  /// Relleno neutro fuerte (chips elegidos, globos de los gráficos) y su texto.
+  static Color relleno = const Color(0xFF3F3F3F);
+  static Color sobreRelleno = blanco;
+
+  /// Brillo semitransparente sobre la cabecera (píldoras, botones).
+  static Color realce(double alpha) =>
+      apagon ? Colors.white.withValues(alpha: alpha * 0.16) : Colors.white.withValues(alpha: alpha);
+
+  /// Fondo de los avisos (snackbar).
+  static Color aviso = const Color(0xFF3F3F3F);
 
   /// Colores para gráficos y categorías (alternando cálidos y fríos).
   static const serie = <Color>[
+    billete,
+    tostado,
+    cuero,
+    Color(0xFF2F6B4C), // verde billete oscuro
+    canela,
+    Color(0xFF3F3F3F),
+    menta,
     anil,
-    naranja,
-    morado,
     rojo,
-    mostaza,
-    lavanda,
-    granate,
-    crema,
-    pizarra,
-    piedra,
+    morado,
   ];
 
   /// Si sobre [c] el texto debe ser blanco.
   static bool isDark(Color c) => c.computeLuminance() < 0.3;
+
+  /// Aplica un tema de color y el modo apagón (oscuro, negro puro).
+  static void apply(AppTheme t, {required bool dark}) {
+    theme = t;
+    apagon = dark;
+    final balas = t == AppTheme.balas;
+    if (!dark) {
+      // Botones: negros en Balas; en los demás temas, su color algo más oscuro.
+      final a = balas ? negro : Color.lerp(t.color, negro, 0.3)!;
+      grafito = const Color(0xFF4A4740);
+      carbon = const Color(0xFF1E1E1E);
+      primario = t.color;
+      sobrePrimario = crudo;
+      accion = a;
+      sobreAccion = blanco;
+      seleccion = Color.alphaBlend(t.color.withValues(alpha: 0.16), blanco);
+      ingreso = billete;
+      ingresoClaro = menta;
+      ingresoTexto = const Color(0xFF3B8A5E);
+      gasto = canela;
+      gastoClaro = const Color(0xFFF3DFC4);
+      gastoTexto = const Color(0xFF8A6547);
+      fondo = crudo;
+      superficie = blanco;
+      gris = const Color(0xFFEFECDF);
+      tenue = const Color(0xFF6E6A60);
+      borde = const Color(0xFFE6E1CF);
+      peligro = granate;
+      aviso = const Color(0xFF1E1E1E);
+      relleno = const Color(0xFF1E1E1E);
+      sobreRelleno = blanco;
+      ahorro = balas ? negro : a;
+    } else {
+      // Negro puro: en pantallas OLED los píxeles negros no gastan batería.
+      final claro = Color.lerp(t.color, blanco, balas ? 0.4 : 0.35)!;
+      grafito = const Color(0xFFBDBDBD);
+      carbon = const Color(0xFFECECEC);
+      primario = const Color(0xFF111111);
+      sobrePrimario = const Color(0xFFECECEC);
+      accion = claro;
+      sobreAccion = isDark(claro) ? blanco : negro;
+      seleccion = Color.alphaBlend(claro.withValues(alpha: 0.22), negro);
+      ingreso = billete;
+      ingresoClaro = const Color(0xFF1F3A2B);
+      ingresoTexto = const Color(0xFF8FD3AE);
+      gasto = canela;
+      gastoClaro = const Color(0xFF4A3322);
+      gastoTexto = const Color(0xFFE8B98A);
+      fondo = negro;
+      superficie = const Color(0xFF111111);
+      gris = const Color(0xFF1C1C1C);
+      tenue = const Color(0xFF9A9A9A);
+      borde = const Color(0xFF2A2A2A);
+      peligro = const Color(0xFFFF6B6B);
+      aviso = const Color(0xFF2A2A2A);
+      relleno = const Color(0xFFE0E0E0);
+      sobreRelleno = negro;
+      ahorro = claro;
+    }
+  }
 }
 
 const _r = 10.0;
 
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.anil,
-    primary: AppColors.anil,
-    onPrimary: Colors.white,
-    secondary: AppColors.beige,
-    onSecondary: AppColors.carbon,
+    seedColor: AppColors.accion,
+    brightness: AppColors.apagon ? Brightness.dark : Brightness.light,
+    primary: AppColors.accion,
+    onPrimary: AppColors.sobreAccion,
+    secondary: AppColors.primario,
+    onSecondary: AppColors.sobrePrimario,
     surface: AppColors.superficie,
     onSurface: AppColors.carbon,
     error: AppColors.peligro,
@@ -83,6 +198,7 @@ ThemeData buildTheme() {
 
   final base = ThemeData(
     useMaterial3: true,
+    brightness: AppColors.apagon ? Brightness.dark : Brightness.light,
     fontFamily: appFont,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.fondo,
@@ -91,12 +207,21 @@ ThemeData buildTheme() {
   const label = TextStyle(fontFamily: appFont, fontWeight: FontWeight.w700, fontSize: 15);
 
   return base.copyWith(
+    // Transiciones suaves entre pantallas (deslizar con desvanecido).
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
+      },
+    ),
     textTheme: base.textTheme.apply(
       fontFamily: appFont,
       bodyColor: AppColors.carbon,
       displayColor: AppColors.carbon,
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: AppColors.primario,
       foregroundColor: AppColors.sobrePrimario,
       surfaceTintColor: Colors.transparent,
@@ -130,7 +255,7 @@ ThemeData buildTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.carbon,
-        side: const BorderSide(color: AppColors.borde),
+        side: BorderSide(color: AppColors.borde),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_r)),
         textStyle: label.copyWith(fontWeight: FontWeight.w600, fontSize: 14),
       ),
@@ -144,13 +269,13 @@ ThemeData buildTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.gris,
-      hintStyle: const TextStyle(color: AppColors.tenue),
+      hintStyle: TextStyle(color: AppColors.tenue),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(_r),
         borderSide: BorderSide.none,
       ),
     ),
-    chipTheme: const ChipThemeData(
+    chipTheme: ChipThemeData(
       backgroundColor: AppColors.gris,
       selectedColor: AppColors.seleccion,
       side: BorderSide.none,
@@ -158,26 +283,26 @@ ThemeData buildTheme() {
       shape: StadiumBorder(),
       showCheckmark: false,
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Colors.white,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: AppColors.superficie,
       surfaceTintColor: Colors.transparent,
       dragHandleColor: AppColors.borde,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.superficie,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       titleTextStyle: label.copyWith(fontSize: 18, color: AppColors.carbon),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: AppColors.carbon,
+      backgroundColor: AppColors.aviso,
       contentTextStyle: const TextStyle(fontFamily: appFont, color: Colors.white),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_r)),
     ),
-    datePickerTheme: const DatePickerThemeData(
-      backgroundColor: Colors.white,
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: AppColors.superficie,
       surfaceTintColor: Colors.transparent,
       headerBackgroundColor: AppColors.accion,
       headerForegroundColor: AppColors.sobreAccion,
@@ -192,6 +317,11 @@ ThemeData buildTheme() {
         textStyle: const TextStyle(fontFamily: appFont, fontWeight: FontWeight.w600),
       ),
     ),
-    dividerTheme: const DividerThemeData(color: AppColors.borde, space: 1),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: AppColors.accion,
+      foregroundColor: AppColors.sobreAccion,
+      extendedTextStyle: label.copyWith(fontSize: 14),
+    ),
+    dividerTheme: DividerThemeData(color: AppColors.borde, space: 1),
   );
 }

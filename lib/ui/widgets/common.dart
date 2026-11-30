@@ -1,13 +1,13 @@
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../state/app_state.dart';
-import 'profile_fields.dart';
+
 
 const _headerRadius = Radius.circular(42);
 
@@ -19,7 +19,7 @@ class HeaderBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         height: height,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.primario,
           borderRadius: BorderRadius.vertical(bottom: _headerRadius),
         ),
@@ -51,15 +51,19 @@ class AmountText extends StatelessWidget {
     this.cents, {
     super.key,
     this.size = 34,
-    this.color = AppColors.carbon,
+    this.color,
     this.showSign = false,
     this.currency,
+    this.tapToHide = false,
   });
 
   final int cents;
   final double size;
-  final Color color;
+  final Color? color;
   final bool showSign;
+
+  /// Si es true, tocar el monto activa o quita el modo privado.
+  final bool tapToHide;
 
   /// Moneda a mostrar; por defecto la que se está viendo.
   final Currency? currency;
@@ -67,22 +71,62 @@ class AmountText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final view = context.select<AppState, Currency>((s) => s.viewCurrency);
+    final hidden = context.select<AppState, bool>((s) => s.hideAmounts);
     final cur = currency ?? view;
-    final parts = splitAmount(cents);
-    final sign = showSign && cents > 0 ? '+' : '';
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text.rich(
-        TextSpan(
-          style: TextStyle(color: color, fontWeight: FontWeight.w700, height: 1.05, letterSpacing: -0.5),
-          children: [
-            TextSpan(text: '$sign${parts.entero}', style: TextStyle(fontSize: size)),
-            TextSpan(text: ',${parts.decimal}', style: TextStyle(fontSize: size * 0.5)),
-            TextSpan(
-              text: '  ${cur.short}',
-              style: TextStyle(fontSize: size * 0.34, fontWeight: FontWeight.w700, letterSpacing: 0.3),
-            ),
-          ],
+    final color = this.color ?? AppColors.carbon;
+
+    Widget render(int value) {
+      final parts = splitAmount(value);
+      final sign = showSign && value > 0 ? '+' : '';
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text.rich(
+          TextSpan(
+            style: TextStyle(color: color, fontWeight: FontWeight.w700, height: 1.05, letterSpacing: -0.5),
+            children: [
+              if (hidden)
+                TextSpan(text: hiddenAmount, style: TextStyle(fontSize: size))
+              else ...[
+                TextSpan(text: '$sign${parts.entero}', style: TextStyle(fontSize: size)),
+                TextSpan(text: ',${parts.decimal}', style: TextStyle(fontSize: size * 0.5)),
+              ],
+              TextSpan(
+                text: '  ${cur.short}',
+                style: TextStyle(fontSize: size * 0.34, fontWeight: FontWeight.w700, letterSpacing: 0.3),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Los montos grandes cuentan hasta el valor nuevo cuando cambia.
+    final Widget text = !tapToHide || hidden || AppColors.apagon
+        ? render(cents)
+        : TweenAnimationBuilder<double>(
+            // Al cambiar de moneda no se anima desde el monto de la otra.
+            key: ValueKey(cur),
+            tween: Tween(end: cents.toDouble()),
+            duration: const Duration(milliseconds: 650),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, _) => render(v.round()),
+          );
+    if (!tapToHide) return text;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        context.read<AppState>().toggleHideAmounts();
+      },
+      child: Tooltip(
+        message: hidden ? 'Mostrar montos' : 'Ocultar montos',
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          transitionBuilder: (child, a) => FadeTransition(
+            opacity: a,
+            child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(a), child: child),
+          ),
+          child: KeyedSubtree(key: ValueKey(hidden), child: text),
         ),
       ),
     );
@@ -92,16 +136,21 @@ class AmountText extends StatelessWidget {
 /// Selector de moneda en forma de píldoras (CUP · USD · EURO · TRANSFERENCIA).
 /// Cambia la moneda que se ve en totales y gráficos.
 class CurrencySwitcher extends StatelessWidget {
-  const CurrencySwitcher({super.key});
+  const CurrencySwitcher({super.key, this.onHeader = true});
+
+  /// Si va sobre la cabecera (texto claro) o sobre el fondo de la página.
+  final bool onHeader;
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final used = s.usedCurrencies;
+    final header = onHeader;
+    final off = header ? AppColors.sobrePrimario.withValues(alpha: 0.75) : AppColors.tenue;
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: AppColors.sobrePrimario.withValues(alpha: 0.08),
+        color: header ? AppColors.sobrePrimario.withValues(alpha: 0.1) : AppColors.gris,
         borderRadius: BorderRadius.circular(30),
       ),
       child: Row(
@@ -114,7 +163,7 @@ class CurrencySwitcher extends StatelessWidget {
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: c == s.viewCurrency ? Colors.white : Colors.transparent,
+                  color: c == s.viewCurrency ? (header ? AppColors.realce(1) : AppColors.superficie) : Colors.transparent,
                   borderRadius: BorderRadius.circular(30),
                   boxShadow: c == s.viewCurrency
                       ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 6, offset: const Offset(0, 2))]
@@ -128,7 +177,7 @@ class CurrencySwitcher extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
-                        color: c == s.viewCurrency ? AppColors.accion : AppColors.sobrePrimario.withValues(alpha: 0.7),
+                        color: c == s.viewCurrency ? AppColors.accion : off,
                       ),
                     ),
                     if (used.contains(c) && c != s.viewCurrency) ...[
@@ -136,7 +185,7 @@ class CurrencySwitcher extends StatelessWidget {
                       Container(
                         width: 5,
                         height: 5,
-                        decoration: const BoxDecoration(color: AppColors.accion, shape: BoxShape.circle),
+                        decoration: BoxDecoration(color: AppColors.accion, shape: BoxShape.circle),
                       ),
                     ],
                   ],
@@ -156,7 +205,7 @@ class HeaderAmount extends StatelessWidget {
     required this.label,
     required this.cents,
     required this.icon,
-    this.iconColor = AppColors.carbon,
+    this.iconColor,
     this.updated,
     this.caption,
     this.size = 38,
@@ -166,7 +215,7 @@ class HeaderAmount extends StatelessWidget {
   final String label;
   final int cents;
   final IconData? icon;
-  final Color iconColor;
+  final Color? iconColor;
   final DateTime? updated;
 
   /// Texto bajo el monto; si es null se muestra la última actualización.
@@ -184,7 +233,7 @@ class HeaderAmount extends StatelessWidget {
         children: [
           Text(
             label.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.sobrePrimario,
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -199,21 +248,19 @@ class HeaderAmount extends StatelessWidget {
                 Container(
                   width: size * 0.78,
                   height: size * 0.78,
-                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                  child: Icon(icon, size: size * 0.42, color: iconColor),
+                  decoration: BoxDecoration(color: AppColors.superficie, shape: BoxShape.circle),
+                  child: Icon(icon, size: size * 0.42, color: iconColor ?? AppColors.carbon),
                 ),
                 const SizedBox(width: 8),
               ],
-              Flexible(child: AmountText(cents, size: size)),
+              Flexible(child: AmountText(cents, size: size, tapToHide: true, color: AppColors.sobrePrimario)),
             ],
           ),
-          Padding(
-            padding: EdgeInsets.only(left: icon != null ? size * 0.78 + 8 : 0),
-            child: Text(
-              caption ??
-                  (updated == null ? 'Sin registros todavía' : 'Última actualización: ${formatShortDate(updated!)}'),
-              style: TextStyle(color: sub, fontSize: 11, fontWeight: FontWeight.w500),
-            ),
+          Text(
+            caption ??
+                (updated == null ? 'Sin registros todavía' : 'Última actualización: ${formatShortDate(updated!)}'),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: sub, fontSize: 11, fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -221,9 +268,16 @@ class HeaderAmount extends StatelessWidget {
   }
 }
 
+/// Vibración corta al guardar (si está activada en Ajustes).
+void savedFeedback(BuildContext context) {
+  if (context.read<AppState>().haptics) HapticFeedback.mediumImpact();
+}
+
 /// Texto plano con moneda: "1.234,50 CUP".
 String money(BuildContext context, int cents, {bool sign = false, Currency? currency}) {
-  final c = currency ?? context.read<AppState>().viewCurrency;
+  final st = context.read<AppState>();
+  final c = currency ?? st.viewCurrency;
+  if (st.hideAmounts) return '$hiddenAmount ${c.short}';
   final s = sign ? (cents >= 0 ? '+' : '-') : (cents < 0 ? '-' : '');
   return '$s${formatAmount(cents.abs())} ${c.short}';
 }
@@ -243,7 +297,7 @@ class SectionTitle extends StatelessWidget {
           Expanded(
             child: Text(
               text.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.grafito,
                 fontWeight: FontWeight.w700,
                 fontSize: 11.5,
@@ -271,7 +325,7 @@ class ChartCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.superficie,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(color: AppColors.carbon.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 8)),
@@ -289,7 +343,7 @@ class ChartCard extends StatelessWidget {
                     Text(
                       title.toUpperCase(),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                         color: AppColors.carbon,
@@ -299,7 +353,7 @@ class ChartCard extends StatelessWidget {
                     if (subtitle != null)
                       Text(subtitle!,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 12, color: AppColors.tenue)),
+                          style: TextStyle(fontSize: 12, color: AppColors.tenue)),
                   ],
                 ),
               ),
@@ -355,7 +409,7 @@ class MovementTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 3),
       child: Material(
-        color: Colors.white,
+        color: AppColors.superficie,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -393,12 +447,12 @@ class MovementTile extends StatelessWidget {
                               ].join(' · '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11, color: AppColors.tenue),
+                              style: TextStyle(fontSize: 11, color: AppColors.tenue),
                             ),
                           ),
                           if (recurring) ...[
                             const SizedBox(width: 4),
-                            const Icon(Icons.repeat_rounded, size: 12, color: AppColors.tenue),
+                            Icon(Icons.repeat_rounded, size: 12, color: AppColors.tenue),
                           ],
                         ],
                       ),
@@ -436,7 +490,7 @@ class EmptyState extends StatelessWidget {
         children: [
           Icon(icon, size: 40, color: AppColors.tenue.withValues(alpha: 0.5)),
           const SizedBox(height: 8),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.tenue)),
+          Text(text, textAlign: TextAlign.center, style: TextStyle(color: AppColors.tenue)),
         ],
       ),
     );
@@ -450,7 +504,6 @@ class UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = context.select<AppState, String>((s) => s.avatar);
     final photo = context.select<AppState, Object?>((s) => s.avatarPhoto) as Uint8List?;
     return GestureDetector(
       onTap: onTap,
@@ -460,11 +513,13 @@ class UserAvatar extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.morado,
-          border: Border.all(color: Colors.white, width: 2.5),
-          image: photo == null ? null : DecorationImage(image: MemoryImage(photo), fit: BoxFit.cover),
+          color: AppColors.negro,
+          // Sin foto se muestra el logo de la app.
+          image: DecorationImage(
+            image: photo == null ? const AssetImage(appLogo) : MemoryImage(photo),
+            fit: BoxFit.cover,
+          ),
         ),
-        child: photo != null ? null : Icon(avatarIcon(avatar), size: size * 0.55, color: Colors.white),
       ),
     );
   }
@@ -492,7 +547,7 @@ class PeriodSwitcher extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         btn(Icons.chevron_left_rounded, onPrev, 'Anterior'),
-        Text(label, style: const TextStyle(fontSize: 12, color: AppColors.tenue)),
+        Text(label, style: TextStyle(fontSize: 12, color: AppColors.tenue)),
         btn(Icons.chevron_right_rounded, onNext, 'Siguiente'),
       ],
     );

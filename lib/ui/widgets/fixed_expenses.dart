@@ -40,7 +40,7 @@ class FixedExpensesCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text('Total fijo al mes',
                         style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.carbon)),
                   ),
@@ -51,7 +51,7 @@ class FixedExpensesCard extends StatelessWidget {
             const SizedBox(height: 10),
             for (final t in list) _FixedRow(t: t),
           ] else
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 6),
               child: Text(
                 'Añade el alquiler, la corriente, internet… y se registrarán solos cada mes.',
@@ -101,7 +101,7 @@ class _FixedRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                  Text(when, style: const TextStyle(fontSize: 11.5, color: AppColors.tenue)),
+                  Text(when, style: TextStyle(fontSize: 11.5, color: AppColors.tenue)),
                 ],
               ),
             ),
@@ -111,7 +111,7 @@ class _FixedRow extends StatelessWidget {
               children: [
                 Text(
                   money(context, t.amountCents, currency: t.currency),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.carbon),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.carbon),
                 ),
                 const SizedBox(height: 3),
                 _Status(registered: registered, next: next),

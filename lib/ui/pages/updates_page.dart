@@ -180,7 +180,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
           children: [
             _statusCard(),
             const SizedBox(height: 10),
-            const Text(
+            Text(
               'Esta es la única parte de Mis Balas que usa internet. Todo lo demás funciona sin conexión.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11.5, color: AppColors.tenue),
@@ -209,13 +209,13 @@ class _UpdatesPageState extends State<UpdatesPage> {
           'Nueva versión ${latest?.label ?? ''}',
           latest == null ? '' : 'Publicada el ${formatDate(latest.publishedAt)}',
         ),
-      _Status.error => (Icons.wifi_off_rounded, AppColors.rojo, 'No se pudo comprobar', ''),
+      _Status.error => (Icons.wifi_off_rounded, AppColors.peligro, 'No se pudo comprobar', ''),
     };
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.superficie,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [BoxShadow(color: AppColors.carbon.withValues(alpha: 0.06), blurRadius: 20, offset: const Offset(0, 8))],
       ),
@@ -232,16 +232,16 @@ class _UpdatesPageState extends State<UpdatesPage> {
           const SizedBox(height: 12),
           Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           if (subtitle.isNotEmpty)
-            Text(subtitle, style: const TextStyle(fontSize: 12.5, color: AppColors.tenue)),
+            Text(subtitle, style: TextStyle(fontSize: 12.5, color: AppColors.tenue)),
           const SizedBox(height: 4),
           Text(
             _version.isEmpty ? '' : 'Instalada: v$_version (build $_build)',
-            style: const TextStyle(fontSize: 12.5, color: AppColors.tenue),
+            style: TextStyle(fontSize: 12.5, color: AppColors.tenue),
           ),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.rojo, fontSize: 13)),
+              child: Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: AppColors.peligro, fontSize: 13)),
             ),
           const SizedBox(height: 14),
           ..._actions(),
@@ -278,7 +278,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
           const SizedBox(height: 8),
           Text(
             _total > 0 ? '${_mb(_received)} de ${_mb(_total)}' : 'Descargando… ${_mb(_received)}',
-            style: const TextStyle(fontSize: 12.5, color: AppColors.tenue),
+            style: TextStyle(fontSize: 12.5, color: AppColors.tenue),
           ),
           TextButton(onPressed: _cancelDownload, child: const Text('Cancelar')),
         ];
@@ -305,7 +305,7 @@ class _ReleaseTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.superficie,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: isNew ? AppColors.naranja.withValues(alpha: 0.5) : Colors.transparent),
       ),
@@ -317,14 +317,14 @@ class _ReleaseTile extends StatelessWidget {
               Text(release.label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               const SizedBox(width: 8),
               if (isNew) const _Badge('Nueva', AppColors.naranja),
-              if (isInstalled) const _Badge('Instalada', AppColors.accion),
+              if (isInstalled) _Badge('Instalada', AppColors.accion),
               const Spacer(),
-              Text(formatShortDate(release.publishedAt), style: const TextStyle(fontSize: 12, color: AppColors.tenue)),
+              Text(formatShortDate(release.publishedAt), style: TextStyle(fontSize: 12, color: AppColors.tenue)),
             ],
           ),
           const SizedBox(height: 8),
           if (release.notes.isEmpty)
-            const Text('Sin notas para esta versión.', style: TextStyle(color: AppColors.tenue, fontSize: 13))
+            Text('Sin notas para esta versión.', style: TextStyle(color: AppColors.tenue, fontSize: 13))
           else
             ChangelogText(release.notes),
         ],
@@ -365,7 +365,7 @@ class ChangelogText extends StatelessWidget {
         children.add(Padding(
           padding: const EdgeInsets.only(top: 6, bottom: 2),
           child: Text(_clean(heading.group(1)!),
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: AppColors.grafito)),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: AppColors.grafito)),
         ));
       } else if (bullet != null) {
         children.add(Padding(
@@ -373,7 +373,7 @@ class ChangelogText extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 7, right: 8),
                 child: CircleAvatar(radius: 2.5, backgroundColor: AppColors.accion),
               ),

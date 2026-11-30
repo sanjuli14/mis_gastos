@@ -68,14 +68,14 @@ class _TransferPageState extends State<TransferPage> {
     final sent = parseAmountInput(_sent.text);
     final received = sameCurrency ? sent : parseAmountInput(_received.text);
     final valid = from != null && to != null && from.id != to.id && sent > 0 && received > 0;
-    const label = TextStyle(fontWeight: FontWeight.w700, color: AppColors.grafito, fontSize: 13);
+    final label = TextStyle(fontWeight: FontWeight.w700, color: AppColors.grafito, fontSize: 13);
 
     return Scaffold(
       appBar: const CurvedAppBar(title: 'Transferir'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         children: [
-          const Text('Desde', style: label),
+          Text('Desde', style: label),
           const SizedBox(height: 8),
           AccountPicker(
             allowCreate: false,
@@ -87,7 +87,7 @@ class _TransferPageState extends State<TransferPage> {
             }),
           ),
           const SizedBox(height: 16),
-          const Text('Hacia', style: label),
+          Text('Hacia', style: label),
           const SizedBox(height: 8),
           AccountPicker(
             allowCreate: false,
@@ -118,11 +118,11 @@ class _TransferPageState extends State<TransferPage> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   'Cambio: 1 ${from.currency.short} = ${formatAmount((received * 100 / sent).round())} ${to.currency.short}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.tenue),
+                  style: TextStyle(fontSize: 12, color: AppColors.tenue),
                 ),
               )
             else if (!_receivedTouched)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 6),
                 child: Text('Son monedas distintas: escribe cuánto llega en la otra moneda.',
                     style: TextStyle(fontSize: 12, color: AppColors.tenue)),
@@ -142,7 +142,7 @@ class _TransferPageState extends State<TransferPage> {
             child: ListTile(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               title: const Text('Fecha'),
-              trailing: Text(formatShortDate(_date), style: const TextStyle(color: AppColors.tenue)),
+              trailing: Text(formatShortDate(_date), style: TextStyle(color: AppColors.tenue)),
               onTap: _pickDate,
             ),
           ),
@@ -164,6 +164,7 @@ class _TransferPageState extends State<TransferPage> {
                         note: _note.text.trim(),
                         createdAt: DateTime.now(),
                       ));
+                      if (context.mounted) savedFeedback(context);
                       nav.pop();
                       messenger.showSnackBar(const SnackBar(content: Text('Transferencia hecha')));
                     },

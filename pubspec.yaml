@@ -76,7 +76,8 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/icono.png
+    - assets/logo.png
+    - assets/logo_recortado.png
 
   fonts:
     - family: Outfit
@@ -127,10 +128,10 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/Mis Gastos.png"
-  adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/launcher/icono_adaptativo.png"
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "assets/Mis Gastos.png"
   web:
     generate: true
     image_path: "assets/Mis Gastos.png"
-    background_color: "#FFFFFF"
-    theme_color: "#DBD8CD"
+    background_color: "#000000"
+    theme_color: "#755B3C"

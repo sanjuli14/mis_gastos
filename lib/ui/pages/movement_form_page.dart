@@ -228,12 +228,14 @@ class _MovementFormPageState extends State<MovementFormPage> {
     if (_isEdit) {
       await state.updateMovement(m);
       if (!mounted) return;
+      savedFeedback(context);
       Navigator.pop(context);
       messenger.showSnackBar(const SnackBar(content: Text('Cambios guardados')));
     } else {
       final saved = await state.addMovement(m);
       await state.rememberAccount(_accountId!);
       if (!mounted) return;
+      savedFeedback(context);
       Navigator.pushReplacement(
         context,
         PageRouteBuilder(
@@ -253,10 +255,10 @@ class _MovementFormPageState extends State<MovementFormPage> {
         : widget.fixed
             ? 'Añadir gasto fijo'
             : 'Añadir ${widget.type.label.toLowerCase()}';
-    const accent = AppColors.accion;
+    final accent = AppColors.accion;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.superficie,
       appBar: CurvedAppBar(title: title),
       body: Column(
         children: [
@@ -272,7 +274,7 @@ class _MovementFormPageState extends State<MovementFormPage> {
                   onTap: _pickCategory,
                 ),
                 const SizedBox(height: 30),
-                const Center(child: Text('Ingresa el monto', style: TextStyle(color: AppColors.tenue, fontSize: 13))),
+                Center(child: Text('Ingresa el monto', style: TextStyle(color: AppColors.tenue, fontSize: 13))),
                 GestureDetector(
                   onTap: _showKeypad,
                   behavior: HitTestBehavior.opaque,
@@ -301,7 +303,7 @@ class _MovementFormPageState extends State<MovementFormPage> {
                           Padding(
                             padding: const EdgeInsets.only(left: 10, bottom: 10),
                             child: Text(state.accountById(_accountId)?.currency.short ?? '',
-                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.accion)),
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.accion)),
                           ),
                         ],
                       ),
@@ -309,13 +311,13 @@ class _MovementFormPageState extends State<MovementFormPage> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Center(
+                Center(
                   child: Text('Cuenta', style: TextStyle(color: AppColors.tenue, fontSize: 13)),
                 ),
                 const SizedBox(height: 6),
                 AccountPicker(selected: _accountId, onSelected: (a) => setState(() => _accountId = a.id)),
                 const SizedBox(height: 26),
-                const Center(child: Text('Añade una etiqueta', style: TextStyle(color: AppColors.tenue, fontSize: 13))),
+                Center(child: Text('Añade una etiqueta', style: TextStyle(color: AppColors.tenue, fontSize: 13))),
                 TextField(
                   controller: _label,
                   focusNode: _labelFocus,
@@ -323,8 +325,8 @@ class _MovementFormPageState extends State<MovementFormPage> {
                   textCapitalization: TextCapitalization.sentences,
                   maxLength: 40,
                   onTap: () => setState(() => _keypad = false),
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: AppColors.grafito),
-                  decoration: const InputDecoration(
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: AppColors.grafito),
+                  decoration: InputDecoration(
                     hintText: 'Ej. Freelance, Mercado…',
                     hintStyle: TextStyle(color: AppColors.borde, fontWeight: FontWeight.w500),
                     counterText: '',
@@ -355,7 +357,7 @@ class _MovementFormPageState extends State<MovementFormPage> {
                   ),
                 ),
                 if (_isOccurrence)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 8),
                     child: Text(
                       'Este movimiento forma parte de una serie repetitiva. Los cambios solo afectan a este.',
@@ -442,7 +444,7 @@ class _RowTile extends StatelessWidget {
                       color: strong ? AppColors.carbon : AppColors.tenue,
                     )),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.tenue),
+              Icon(Icons.chevron_right, color: AppColors.tenue),
             ],
           ),
         ),
@@ -467,9 +469,9 @@ class _OptionRow extends StatelessWidget {
         child: Row(
           children: [
             Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w500))),
-            Text(value, style: const TextStyle(color: AppColors.tenue)),
+            Text(value, style: TextStyle(color: AppColors.tenue)),
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right, color: AppColors.tenue, size: 20),
+            Icon(Icons.chevron_right, color: AppColors.tenue, size: 20),
           ],
         ),
       ),

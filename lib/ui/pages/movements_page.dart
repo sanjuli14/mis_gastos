@@ -61,7 +61,7 @@ class _MovementsPageState extends State<MovementsPage> {
       body: Column(
         children: [
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.primario,
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(26)),
             ),
@@ -74,7 +74,7 @@ class _MovementsPageState extends State<MovementsPage> {
                   decoration: InputDecoration(
                     hintText: 'Buscar por etiqueta o categoría',
                     prefixIcon: const Icon(Icons.search),
-                    fillColor: Colors.white,
+                    fillColor: AppColors.superficie,
                     isDense: true,
                     suffixIcon: _search.text.isEmpty
                         ? null
@@ -96,12 +96,12 @@ class _MovementsPageState extends State<MovementsPage> {
                             label: Text(c?.label ?? 'Todas las monedas'),
                             selected: _currency == c,
                             onSelected: (_) => setState(() => _currency = c),
-                            backgroundColor: Colors.white.withValues(alpha: 0.5),
-                            selectedColor: AppColors.carbon,
+                            backgroundColor: AppColors.realce(0.5),
+                            selectedColor: AppColors.relleno,
                             labelStyle: TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 12.5,
-                              color: _currency == c ? Colors.white : AppColors.carbon,
+                              color: _currency == c ? AppColors.sobreRelleno : AppColors.carbon,
                             ),
                           ),
                         ),
@@ -118,11 +118,11 @@ class _MovementsPageState extends State<MovementsPage> {
                           label: Text(t?.plural ?? 'Todos'),
                           selected: _type == t,
                           onSelected: (_) => setState(() => _type = t),
-                          backgroundColor: Colors.white.withValues(alpha: 0.5),
+                          backgroundColor: AppColors.realce(0.5),
                           selectedColor: AppColors.accion,
                           labelStyle: TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: _type == t ? Colors.white : AppColors.carbon,
+                            color: _type == t ? AppColors.sobreAccion : AppColors.carbon,
                           ),
                         ),
                       ),

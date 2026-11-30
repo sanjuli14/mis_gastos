@@ -2,6 +2,9 @@ import 'package:intl/intl.dart';
 
 const appLocale = 'es';
 
+/// Lo que se muestra en lugar de un monto en modo privado.
+const hiddenAmount = '****';
+
 /// Formatea céntimos como "1.234,56" con separadores locales.
 String formatAmount(int cents, {bool decimals = true}) {
   final f = NumberFormat.decimalPatternDigits(

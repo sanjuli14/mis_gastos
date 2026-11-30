@@ -1,6 +1,7 @@
 package com.example.mis_balas
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -13,7 +14,8 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * Canal "mis_balas/ussd": ejecuta códigos USSD directamente (ACTION_CALL),
- * pidiendo el permiso CALL_PHONE la primera vez.
+ * pidiendo el permiso CALL_PHONE la primera vez. Canal "mis_balas/icon":
+ * cambia el ícono de la app en el lanzador.
  */
 class MainActivity : FlutterActivity() {
     private val requestCode = 4440
@@ -34,6 +36,22 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "hasPermission" -> result.success(hasCallPermission())
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mis_balas/icon")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "current" -> result.success(currentIcon())
+                    "set" -> {
+                        val name = call.argument<String>("name")
+                        if (name == null || name !in iconAliases) {
+                            result.error("bad_icon", "Ícono desconocido", null)
+                        } else {
+                            setIcon(name)
+                            result.success(true)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -77,6 +95,38 @@ class MainActivity : FlutterActivity() {
         }
     } catch (e: Exception) {
         "error"
+    }
+
+    /** Alias del lanzador declarados en el manifiesto (".IconClasico"...). */
+    private val iconAliases = listOf("Clasico", "Crema", "Cafe", "Menta", "Verde")
+
+    private fun aliasComponent(name: String) = ComponentName(this, "$packageName.Icon$name")
+
+    private fun currentIcon(): String = iconAliases.firstOrNull { name ->
+        when (packageManager.getComponentEnabledSetting(aliasComponent(name))) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+            // Sin cambiar nunca: vale lo del manifiesto (solo el clásico).
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> name == "Clasico"
+            else -> false
+        }
+    } ?: "Clasico"
+
+    /** Activa primero el nuevo alias y luego apaga los demás, para que nunca falte el ícono. */
+    private fun setIcon(name: String) {
+        val pm = packageManager
+        pm.setComponentEnabledSetting(
+            aliasComponent(name),
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            PackageManager.DONT_KILL_APP,
+        )
+        for (other in iconAliases) {
+            if (other == name) continue
+            pm.setComponentEnabledSetting(
+                aliasComponent(other),
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP,
+            )
+        }
     }
 
     private fun hasCallPermission() =

@@ -6,22 +6,29 @@ Cada versión es una sección `## X.Y.Z` (la misma versión que `pubspec.yaml`).
 El workflow de deploy publica esa sección como notas de la release y no
 publica si falta; la app las muestra en **Ajustes → Actualizaciones**.
 
-## 1.2.0
+## 1.1.1
 
 ### Nueva imagen
-- Logo nuevo y colores nuevos: café tostado, negro y verde billete.
-- Elige otro tema de color (cambia las cabeceras y los botones) o el ícono de la app en **Ajustes → Apariencia**.
+- Logo nuevo: la bolsa de dinero. También en el ícono de la app, la pantalla de carga y el widget.
+- Colores nuevos: café tostado, negro y verde billete.
+- En **Ajustes → Apariencia** eliges el tema de color (cambia las cabeceras y los botones) y el ícono de la app: Original, Crema, Café, Menta o Verde.
 
 ### Préstamos y fiados
-- Anota quién te debe y a quién le debes, con abonos y fecha para devolver.
-- Manda el recordatorio por WhatsApp con un toque.
+- Anota quién te debe y a quién le debes, en cualquier moneda, con fecha para devolver.
+- Registra abonos o márcalo como saldado; los vencidos se ven en rojo.
+- Manda el recordatorio por WhatsApp con un toque, con el nombre y lo que falta por pagar.
+- En Inicio verás cuánto te deben y cuánto debes. Van incluidos en el respaldo.
 
-### Modo privado y modo apagón
-- Toca el total en Inicio y todos los montos se ocultan (****); tócalo otra vez para verlos.
-- Modo apagón: interfaz negra y mínima que gasta menos batería.
+### Modo privado
+- Toca el total en Inicio (o el balance en Gráficos) y todos los montos se ocultan con ****, también en el widget. Tócalo otra vez para verlos.
+
+### Modo apagón
+- Interfaz negra y mínima que gasta menos batería, para cuando hay que estirar la carga.
 
 ### Detalles
-- Vibración corta al guardar (se puede apagar), animaciones más suaves y foto de perfil en lugar de avatares.
+- Vibración corta al guardar (se puede apagar en Apariencia).
+- Animaciones más suaves entre pantallas y al cambiar los totales.
+- Perfil con tu foto; si no pones una, se muestra el logo de la app.
 
 ## 1.1.0
 

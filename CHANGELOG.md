@@ -6,6 +6,18 @@ Cada versión es una sección `## X.Y.Z` (la misma versión que `pubspec.yaml`).
 El workflow de deploy publica esa sección como notas de la release y no
 publica si falta; la app las muestra en **Ajustes → Actualizaciones**.
 
+## 1.1.2
+
+### ETECSA en Banca móvil
+- Banca móvil ahora tiene dos pestañas: **Banca móvil** (BANMET) y **ETECSA**.
+- **Mi saldo Cubacel**: la app lee tu saldo, tu paquete de datos y tus bonos sin abrir la ventana del USSD, y guarda la última lectura para verla aunque no tengas cobertura. Se actualiza sola al abrir la pestaña si han pasado más de 30 minutos, o con el botón de actualizar. Solo en Android 8 o más.
+- Todos los códigos de Cubacel en un lugar: saldo, datos, bonos, planes de voz y SMS, Plan Amigos, comprar paquetes (*133#), transferir saldo (*234#), recargar con tarjeta, atención al cliente, llamar con «paga el que recibe» o con número privado, buzón de voz e IMEI.
+- Cada código trae una explicación corta, así sabes para qué sirve sin buscarlo.
+
+### Detalles
+- Las pestañas de Banca móvil y Categorías ahora se leen bien sobre la cabecera de color.
+- El código del IMEI (*#06#) abre el marcador, que es donde funciona.
+
 ## 1.1.1
 
 ### Nueva imagen

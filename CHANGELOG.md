@@ -1,10 +1,27 @@
 # Changelog
 
-Novedades de cada versión de Mis Balas, de la más nueva a la más vieja.
+Novedades de cada versión de Porket, de la más nueva a la más vieja.
 
 Cada versión es una sección `## X.Y.Z` (la misma versión que `pubspec.yaml`).
 El workflow de deploy publica esa sección como notas de la release y no
 publica si falta; la app las muestra en **Ajustes → Actualizaciones**.
+
+## 1.1.3
+
+### Ahora somos Porket
+- La app cambia de nombre: **Mis Balas** ahora se llama **Porket**. Tus datos, respaldos y ajustes siguen igual, y las actualizaciones llegan como siempre.
+- Logo nuevo: un cerdito sonriente. También en el ícono de la app, la pantalla de carga, el widget y la tarjeta para compartir.
+
+### Colores nuevos
+- Nueva paleta: rosa sandía en las cabeceras, botones color cacao y fondo blanco cálido.
+- Los gastos ahora se ven en salmón; los ingresos siguen en verde para distinguirlos de un vistazo.
+- El tema principal en **Ajustes → Apariencia** ahora se llama Porket. Los temas Añil, Morado, Verde y Turquesa y el modo apagón siguen disponibles.
+- Íconos de la app con los colores nuevos: Original (blanco), Durazno, Sandía, Melocotón y Cacao. Si ya tenías uno elegido, se mantiene.
+- Nuevos colores para cuentas, tarjetas y categorías.
+
+### Detalles
+- El widget de la pantalla de inicio estrena colores y su cabecera se lee mejor.
+- En Ajustes se muestra la versión real de la app.
 
 ## 1.1.2
 

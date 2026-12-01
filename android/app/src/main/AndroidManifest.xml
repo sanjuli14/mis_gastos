@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
-        android:label="Mis Balas"
+        android:label="Porket"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <!-- Widget de la pantalla de inicio: resumen del mes y botones rápidos. -->

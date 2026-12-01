@@ -4,7 +4,7 @@ import 'package:mis_balas/core/app_info.dart';
 void main() {
   test('el texto para compartir presenta la app y sus funciones', () {
     final t = AppInfo.shareText;
-    expect(t, startsWith('Mis Balas — '));
+    expect(t, startsWith('Porket — '));
     for (final (title, _) in AppInfo.features) {
       expect(t, contains('• $title'));
     }

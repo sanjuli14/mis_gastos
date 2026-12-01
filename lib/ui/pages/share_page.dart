@@ -83,8 +83,8 @@ class AppPromoCard extends StatelessWidget {
   ];
   static const _featureColors = [
     AppColors.billete,
-    AppColors.canela,
-    AppColors.cuero,
+    AppColors.salmon,
+    AppColors.terracota,
     Color(0xFF2F6B4C),
     AppColors.negro,
   ];
@@ -125,7 +125,7 @@ class AppPromoCard extends StatelessWidget {
                 Positioned(
                   right: 30,
                   bottom: -90,
-                  child: _Circle(size: 110, color: AppColors.tostado.withValues(alpha: 0.6)),
+                  child: _Circle(size: 110, color: AppColors.sandia.withValues(alpha: 0.6)),
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,7 +230,7 @@ class AppPromoCard extends StatelessWidget {
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: BoxDecoration(color: AppColors.tostado, borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: AppColors.sandia, borderRadius: BorderRadius.circular(10)),
                   child: const Icon(Icons.download_rounded, color: Colors.white, size: 20),
                 ),
                 const SizedBox(width: 12),

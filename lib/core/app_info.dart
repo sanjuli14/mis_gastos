@@ -2,8 +2,8 @@
 class AppInfo {
   AppInfo._();
 
-  static const name = 'Mis Balas';
-  static const version = '1.1.2';
+  static const name = 'Porket';
+  static const version = '1.1.3';
   static const tagline = 'Tu dinero claro, sin internet';
 
   /// Repositorio del proyecto ("usuario/repo"): de aquí salen las

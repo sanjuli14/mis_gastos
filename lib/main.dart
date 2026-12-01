@@ -111,7 +111,7 @@ class _MisBalasAppState extends State<MisBalasApp> with WidgetsBindingObserver {
     }
     return MaterialApp(
       navigatorKey: navigatorKey,
-      title: 'Mis Balas',
+      title: 'Porket',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       themeAnimationDuration: AppColors.apagon ? Duration.zero : kThemeAnimationDuration,

@@ -4,11 +4,13 @@ import 'package:flutter/services.dart';
 /// Íconos alternativos de la app (solo Android): cada uno es un alias del
 /// lanzador declarado en el manifiesto.
 enum AppIcon {
-  clasico('Clasico', 'Original', Color(0xFF000000)),
-  crema('Crema', 'Crema', Color(0xFFF8F6EB)),
-  cafe('Cafe', 'Café', Color(0xFF755B3C)),
-  menta('Menta', 'Menta', Color(0xFFB0E8CA)),
-  verde('Verde', 'Verde', Color(0xFF62AE83));
+  // Los alias (nombres en el manifiesto) se conservan para no perder el ícono
+  // elegido al actualizar; solo cambian el nombre visible y el color.
+  clasico('Clasico', 'Original', Color(0xFFFFFFFF)),
+  crema('Crema', 'Durazno', Color(0xFFFAC7B0)),
+  cafe('Cafe', 'Sandía', Color(0xFFE46756)),
+  menta('Menta', 'Melocotón', Color(0xFFF0AF9A)),
+  verde('Verde', 'Cacao', Color(0xFF582622));
 
   const AppIcon(this.alias, this.label, this.background);
   final String alias;

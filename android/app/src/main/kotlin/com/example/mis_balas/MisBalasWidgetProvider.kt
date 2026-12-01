@@ -48,14 +48,14 @@ class MisBalasWidgetProvider : HomeWidgetProvider() {
                 views.setTextViewText(R.id.w_gastos, widgetData.getString("w_gastos", "0,00"))
                 views.setTextViewText(R.id.w_balance, widgetData.getString("w_balance", "0,00"))
                 val negative = widgetData.getBoolean("w_balance_neg", false)
-                views.setTextColor(R.id.w_balance, Color.parseColor(if (negative) "#8A6547" else "#1E1E1E"))
+                views.setTextColor(R.id.w_balance, Color.parseColor(if (negative) "#A44631" else "#2E1A18"))
                 showLine(views, widgetData.getString("w_fijos", "") ?: "")
             } else {
                 views.setTextViewText(R.id.w_ingresos, "—")
                 views.setTextViewText(R.id.w_gastos, "—")
                 views.setTextViewText(R.id.w_balance, "—")
-                views.setTextColor(R.id.w_balance, Color.parseColor("#1E1E1E"))
-                showLine(views, "Abre Mis Balas para ver el nuevo mes")
+                views.setTextColor(R.id.w_balance, Color.parseColor("#2E1A18"))
+                showLine(views, "Abre Porket para ver el nuevo mes")
             }
 
             views.setOnClickPendingIntent(R.id.widget_root, launch(context, "misbalas://abrir"))

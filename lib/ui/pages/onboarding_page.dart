@@ -45,7 +45,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
             const SizedBox(height: 20),
             Text(
-              'Mis Balas',
+              'Porket',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.sobrePrimario, fontSize: 34, fontWeight: FontWeight.w800),
             ),

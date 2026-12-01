@@ -89,7 +89,7 @@ class MainActivity : FlutterActivity() {
 
     /**
      * Abre el instalador de Android con el APK descargado. Devuelve "ok",
-     * "permission" si hay que permitir instalar apps desde Mis Balas (se abre
+     * "permission" si hay que permitir instalar apps desde Porket (se abre
      * esa pantalla de ajustes) o "error".
      */
     private fun installApk(path: String): String = try {

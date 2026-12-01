@@ -1,4 +1,4 @@
-# Mis Balas
+# Porket
 
 App de control de ingresos y gastos. 100 % local: SQLite en el teléfono, sin internet ni cuentas.
 
@@ -39,7 +39,7 @@ Base neutra: `#FFFFFF` tarjetas · `#DBD8CD` cabeceras · `#3F3F3F` texto · `#6
 
 Acentos (gráficos, categorías, botones): `#463AF9` botones e ingresos · `#DF8D4B` gastos · `#C9323C` montos de gastos · `#603F8B` avatar y ahorro · `#DA890F` · `#524C78` · `#B30C11` borrar · `#D4C1B1`.
 
-Fuente: Outfit (incluida en `assets/fonts`). Icono: `assets/Mis Gastos.png`.
+Fuente: Outfit (incluida en `assets/fonts`). Icono: `assets/porket.png` (cerdo).
 
 ## Comandos
 

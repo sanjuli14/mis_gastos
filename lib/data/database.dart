@@ -261,7 +261,7 @@ class AppDatabase {
 
   Future<void> importAll(Map<String, dynamic> data) async {
     if (data['app'] != 'mis_balas') {
-      throw const FormatException('El archivo no es una copia de Mis Balas');
+      throw const FormatException('El archivo no es una copia de Porket');
     }
     final cats = (data['categories'] as List).cast<Map<String, dynamic>>();
     final movs = (data['movements'] as List).cast<Map<String, dynamic>>();

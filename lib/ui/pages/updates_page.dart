@@ -156,7 +156,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
     if (!mounted) return;
     final msg = switch (res) {
       'ok' => null,
-      'permission' => 'Permite "Instalar apps desconocidas" para Mis Balas, vuelve y toca Instalar.',
+      'permission' => 'Permite "Instalar apps desconocidas" para Porket, vuelve y toca Instalar.',
       _ => 'No se pudo abrir el instalador.',
     };
     if (msg != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -181,7 +181,7 @@ class _UpdatesPageState extends State<UpdatesPage> {
             _statusCard(),
             const SizedBox(height: 10),
             Text(
-              'Esta es la única parte de Mis Balas que usa internet. Todo lo demás funciona sin conexión.',
+              'Esta es la única parte de Porket que usa internet. Todo lo demás funciona sin conexión.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11.5, color: AppColors.tenue),
             ),

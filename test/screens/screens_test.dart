@@ -146,10 +146,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byType(UserAvatar).first);
     await shot('a_ajustes');
-    await tester.tap(find.text('Compartir Mis Balas'));
+    await tester.tap(find.text('Compartir Porket'));
     await shot('b_compartir');
     PackageInfo.setMockInitialValues(
-        appName: 'Mis Balas', packageName: 'x', version: '1.0.0', buildNumber: '2001', buildSignature: '');
+        appName: 'Porket', packageName: 'x', version: '1.0.0', buildNumber: '2001', buildSignature: '');
     Navigator.of(tester.element(find.byType(SharePage)))
         .push(MaterialPageRoute(builder: (_) => UpdatesPage(service: _FakeUpdates())));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));

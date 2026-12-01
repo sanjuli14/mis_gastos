@@ -103,7 +103,7 @@ class SettingsPage extends StatelessWidget {
           ),
           _Tile(
             icon: Icons.ios_share_rounded,
-            title: 'Compartir Mis Balas',
+            title: 'Compartir Porket',
             subtitle: 'Recomiéndala con una tarjeta y el enlace de descarga',
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharePage())),
           ),
@@ -137,7 +137,7 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Center(
-            child: Text('Mis Balas 1.0 · Funciona sin internet',
+            child: Text('${AppInfo.name} ${AppInfo.version} · Funciona sin internet',
                 style: TextStyle(color: AppColors.tenue, fontSize: 12)),
           ),
         ],
@@ -239,7 +239,7 @@ class SettingsPage extends StatelessWidget {
       await s.importJson(text);
       messenger.showSnackBar(const SnackBar(content: Text('Respaldo restaurado')));
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('El texto no es un respaldo válido de Mis Balas')));
+      messenger.showSnackBar(const SnackBar(content: Text('El texto no es un respaldo válido de Porket')));
     }
   }
 

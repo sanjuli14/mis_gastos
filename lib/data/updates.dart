@@ -108,7 +108,7 @@ class UpdateService {
   Future<String> _getText(Uri uri, {Map<String, String> headers = const {}}) async {
     try {
       final req = await _client.getUrl(uri).timeout(_timeout);
-      req.headers.set(HttpHeaders.userAgentHeader, 'MisBalas-App');
+      req.headers.set(HttpHeaders.userAgentHeader, 'Porket-App');
       headers.forEach(req.headers.set);
       final res = await req.close().timeout(_timeout);
       final body = await res.transform(utf8.decoder).join().timeout(_timeout);
@@ -147,7 +147,7 @@ class UpdateService {
     IOSink? sink;
     try {
       final req = await _client.getUrl(Uri.parse(url)).timeout(_timeout);
-      req.headers.set(HttpHeaders.userAgentHeader, 'MisBalas-App');
+      req.headers.set(HttpHeaders.userAgentHeader, 'Porket-App');
       final res = await req.close().timeout(_timeout);
       if (res.statusCode != 200) throw UpdateException('La descarga falló (${res.statusCode}).');
       final total = res.contentLength;

@@ -17,8 +17,10 @@ bool isPng(List<int> b) => b.length > 4 && b[0] == 0x89 && b[1] == 0x50 && b[2] 
 /// Colores disponibles para las tarjetas.
 const _cardColors = [
   AppColors.negro,
+  AppColors.cacao,
+  AppColors.sandia,
   Color(0xFF2F6B4C),
-  AppColors.cuero,
+  AppColors.terracota,
   AppColors.anil,
   AppColors.morado,
   AppColors.lavanda,
@@ -177,7 +179,7 @@ class BankCardView extends StatelessWidget {
                       height: 30,
                       margin: const EdgeInsets.only(bottom: 14),
                       decoration: BoxDecoration(
-                        color: AppColors.crema.withValues(alpha: 0.9),
+                        color: AppColors.durazno.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(6),
                       ),
                     ),

@@ -1,5 +1,5 @@
 name: mis_balas
-description: "Mis Balas - control de ingresos y gastos, 100% local."
+description: "Porket - control de ingresos y gastos, 100% local."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.1.2+4
+version: 1.1.3+5
 
 environment:
   sdk: ^3.13.5
@@ -127,11 +127,11 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: false
-  image_path: "assets/Mis Gastos.png"
-  adaptive_icon_background: "#000000"
-  adaptive_icon_foreground: "assets/Mis Gastos.png"
+  image_path: "assets/porket.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/launcher/icono_adaptativo.png" # cerdito recortado con margen
   web:
     generate: true
-    image_path: "assets/Mis Gastos.png"
-    background_color: "#000000"
-    theme_color: "#755B3C"
+    image_path: "assets/porket.png"
+    background_color: "#FFFFFF"
+    theme_color: "#E46756"

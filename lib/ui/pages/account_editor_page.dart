@@ -11,8 +11,8 @@ import '../widgets/common.dart';
 /// Colores disponibles para las cuentas.
 const _accountColors = [
   AppColors.billete,
-  AppColors.cuero,
-  AppColors.canela,
+  AppColors.terracota,
+  AppColors.salmon,
   AppColors.anil,
   AppColors.morado,
   AppColors.naranja,

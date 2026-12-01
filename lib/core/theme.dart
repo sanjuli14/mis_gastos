@@ -3,14 +3,15 @@ import 'package:flutter/material.dart';
 /// Fuente incluida en la app (Outfit, OFL). No se descarga de internet.
 const appFont = 'Outfit';
 
-/// Logo de la app (bolsa de dinero, sobre negro) y la versión recortada sin fondo.
+/// Logo de la app (el cerdito de Porket, sobre blanco) y la versión recortada sin fondo.
 const appLogo = 'assets/logo.png';
 const appLogoClear = 'assets/logo_recortado.png';
 
 /// Temas de color: cada uno cambia el color de las cabeceras, la selección y
-/// los botones. "Balas" es el principal: café tostado con botones negros.
+/// los botones. "Porket" es el principal: rosa sandía con botones cacao.
+/// (El valor guardado sigue siendo `balas` para no perder la elección.)
 enum AppTheme {
-  balas('Balas', Color(0xFF755B3C)),
+  balas('Porket', Color(0xFFE46756)),
   anil('Añil', Color(0xFF463AF9)),
   morado('Morado', Color(0xFF603F8B)),
   verde('Verde', Color(0xFF2E7D5B)),
@@ -22,43 +23,49 @@ enum AppTheme {
   /// Color de las cabeceras (y de la muestra en Apariencia).
   final Color color;
 
+  /// El tema principal, Porket (guardado como `balas`).
+  bool get isPorket => this == balas;
+
   static AppTheme fromName(String? v) => values.firstWhere((t) => t.name == v, orElse: () => balas);
 }
 
-/// Paleta de Mis Balas: base neutra (blancos, beige y grises) para fondos,
-/// cabeceras y texto, más una paleta de acento para gráficos, categorías y botones.
+/// Paleta de Porket: la del logo (rosas, salmón y cacao) sobre una base
+/// blanca cálida, más una paleta de acento para gráficos y categorías.
 ///
 /// Los roles no son constantes: cambian con el tema y el modo apagón
 /// ([apply]). Tras cambiarlos se redibuja toda la app.
 class AppColors {
   AppColors._();
 
-  // Base neutra
-  static const blanco = Color(0xFFFFFFFF);
-  static const beige = Color(0xFFDBD8CD);
-  static const piedra = Color(0xFFA09F98);
-  static const arena = Color(0xFFBFBFB6);
-  static const niebla = Color(0xFFACACAC);
+  // Paleta principal (la del logo)
+  static const blanco = Color(0xFFFFFFFF); // --color-1
+  static const rosa = Color(0xFFE99881); // --color-2
+  static const melocoton = Color(0xFFF0AF9A); // --color-3
+  static const coral = Color(0xFFF5937B); // --color-4
+  static const terracota = Color(0xFFCB7661); // --color-5
+  static const durazno = Color(0xFFFAC7B0); // --color-6
+  static const salmon = Color(0xFFEC7B68); // --color-7
+  static const sandia = Color(0xFFE46756); // --color-8 (cabeceras)
+  static const oxido = Color(0xFFA44631); // --color-9
+  static const cacao = Color(0xFF582622); // --color-10 (botones)
+
+  // Base
+  static const negro = Color(0xFF000000);
+  static const nube = Color(0xFFFFF6F2); // fondo: blanco con un toque durazno
   static const pizarra = Color(0xFF6A6E74);
 
-  // Paleta principal (la del logo)
-  static const negro = Color(0xFF000000); // --color-1
-  static const tostado = Color(0xFF755B3C); // café tostado (cabeceras)
-  static const cuero = Color(0xFFA07C5D); // --color-3
-  static const menta = Color(0xFFB0E8CA); // --color-4
-  static const crudo = Color(0xFFF8F6EB); // --color-5
-  static const canela = Color(0xFFDCA96B); // --color-6
-  static const billete = Color(0xFF62AE83); // --color-7
+  // Ingresos (verde: se distingue de los gastos rosados)
+  static const billete = Color(0xFF62AE83);
+  static const menta = Color(0xFFB0E8CA);
 
   // Acentos
-  static const naranja = Color(0xFFDF8D4B); // --color-1
-  static const morado = Color(0xFF603F8B); // --color-2
-  static const rojo = Color(0xFFC9323C); // --color-3
-  static const mostaza = Color(0xFFDA890F); // --color-4
-  static const crema = Color(0xFFD4C1B1); // --color-5
-  static const lavanda = Color(0xFF524C78); // --color-6
-  static const granate = Color(0xFFB30C11); // --color-7
-  static const anil = Color(0xFF463AF9); // --color-8
+  static const naranja = Color(0xFFDF8D4B);
+  static const morado = Color(0xFF603F8B);
+  static const rojo = Color(0xFFC9323C);
+  static const mostaza = Color(0xFFDA890F);
+  static const lavanda = Color(0xFF524C78);
+  static const granate = Color(0xFFB30C11);
+  static const anil = Color(0xFF463AF9);
 
   /// Tema y modo actuales.
   static AppTheme theme = AppTheme.balas;
@@ -69,28 +76,28 @@ class AppColors {
   static Color carbon = const Color(0xFF3F3F3F);
 
   // Roles
-  static Color primario = tostado; // cabeceras, hoja de añadir, éxito
-  static Color sobrePrimario = crudo; // texto sobre el primario
-  static Color accion = negro; // botones principales, botón "+", selección fuerte
+  static Color primario = sandia; // cabeceras, hoja de añadir, éxito
+  static Color sobrePrimario = blanco; // texto sobre el primario
+  static Color accion = cacao; // botones principales, botón "+", selección fuerte
   static Color sobreAccion = blanco;
   static Color seleccion = const Color(0xFFE6E4FE); // fondo suave de lo elegido
 
   static Color ingreso = billete;
   static Color ingresoClaro = const Color(0xFFC4C0FD);
   static Color ingresoTexto = const Color(0xFF3B8A5E);
-  static Color gasto = canela;
+  static Color gasto = salmon;
   static Color gastoClaro = const Color(0xFFF3D3B8);
   static Color gastoTexto = rojo;
 
-  static Color fondo = crudo;
+  static Color fondo = nube;
   static Color superficie = blanco;
   static Color gris = const Color(0xFFEFEDE7);
   static Color tenue = pizarra;
   static Color borde = const Color(0xFFE4E2DA);
   static Color peligro = granate;
 
-  /// Color de lo ahorrado (morado; más claro en modo apagón).
-  static Color ahorro = morado;
+  /// Color de lo ahorrado (cacao; más claro en modo apagón).
+  static Color ahorro = cacao;
 
   /// Relleno neutro fuerte (chips elegidos, globos de los gráficos) y su texto.
   static Color relleno = const Color(0xFF3F3F3F);
@@ -105,16 +112,16 @@ class AppColors {
 
   /// Colores para gráficos y categorías (alternando cálidos y fríos).
   static const serie = <Color>[
+    sandia,
     billete,
-    tostado,
-    cuero,
+    cacao,
+    melocoton,
     Color(0xFF2F6B4C), // verde billete oscuro
-    canela,
-    Color(0xFF3F3F3F),
-    menta,
+    oxido,
     anil,
-    rojo,
+    durazno,
     morado,
+    terracota,
   ];
 
   /// Si sobre [c] el texto debe ser blanco.
@@ -124,36 +131,36 @@ class AppColors {
   static void apply(AppTheme t, {required bool dark}) {
     theme = t;
     apagon = dark;
-    final balas = t == AppTheme.balas;
+    final porket = t.isPorket;
     if (!dark) {
-      // Botones: negros en Balas; en los demás temas, su color algo más oscuro.
-      final a = balas ? negro : Color.lerp(t.color, negro, 0.3)!;
-      grafito = const Color(0xFF4A4740);
-      carbon = const Color(0xFF1E1E1E);
+      // Botones: cacao en Porket; en los demás temas, su color algo más oscuro.
+      final a = porket ? cacao : Color.lerp(t.color, negro, 0.3)!;
+      grafito = porket ? const Color(0xFF5A4440) : const Color(0xFF4A4740);
+      carbon = porket ? const Color(0xFF2E1A18) : const Color(0xFF1E1E1E);
       primario = t.color;
-      sobrePrimario = crudo;
+      sobrePrimario = blanco;
       accion = a;
       sobreAccion = blanco;
       seleccion = Color.alphaBlend(t.color.withValues(alpha: 0.16), blanco);
       ingreso = billete;
       ingresoClaro = menta;
       ingresoTexto = const Color(0xFF3B8A5E);
-      gasto = canela;
-      gastoClaro = const Color(0xFFF3DFC4);
-      gastoTexto = const Color(0xFF8A6547);
-      fondo = crudo;
+      gasto = salmon;
+      gastoClaro = const Color(0xFFFCDCCF);
+      gastoTexto = oxido;
+      fondo = porket ? nube : const Color(0xFFF8F6EB);
       superficie = blanco;
-      gris = const Color(0xFFEFECDF);
-      tenue = const Color(0xFF6E6A60);
-      borde = const Color(0xFFE6E1CF);
+      gris = porket ? const Color(0xFFFCEBE3) : const Color(0xFFEFECDF);
+      tenue = porket ? const Color(0xFF8A6A63) : const Color(0xFF6E6A60);
+      borde = porket ? const Color(0xFFF5DDD2) : const Color(0xFFE6E1CF);
       peligro = granate;
-      aviso = const Color(0xFF1E1E1E);
-      relleno = const Color(0xFF1E1E1E);
+      aviso = porket ? const Color(0xFF3A1D1A) : const Color(0xFF1E1E1E);
+      relleno = aviso;
       sobreRelleno = blanco;
-      ahorro = balas ? negro : a;
+      ahorro = a;
     } else {
       // Negro puro: en pantallas OLED los píxeles negros no gastan batería.
-      final claro = Color.lerp(t.color, blanco, balas ? 0.4 : 0.35)!;
+      final claro = Color.lerp(t.color, blanco, porket ? 0.25 : 0.35)!;
       grafito = const Color(0xFFBDBDBD);
       carbon = const Color(0xFFECECEC);
       primario = const Color(0xFF111111);
@@ -164,9 +171,9 @@ class AppColors {
       ingreso = billete;
       ingresoClaro = const Color(0xFF1F3A2B);
       ingresoTexto = const Color(0xFF8FD3AE);
-      gasto = canela;
-      gastoClaro = const Color(0xFF4A3322);
-      gastoTexto = const Color(0xFFE8B98A);
+      gasto = salmon;
+      gastoClaro = const Color(0xFF4A2620);
+      gastoTexto = durazno;
       fondo = negro;
       superficie = const Color(0xFF111111);
       gris = const Color(0xFF1C1C1C);

@@ -30,7 +30,7 @@ void main() {
     });
 
     await tester.pumpWidget(ChangeNotifierProvider.value(value: state, child: const MisBalasApp()));
-    expect(find.text('Mis Balas'), findsOneWidget);
+    expect(find.text('Porket'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Julio');
     await tester.drag(find.byType(ListView), const Offset(0, -600));

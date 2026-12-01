@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme.dart';
 import '../../data/ussd_codes.dart';
 import '../widgets/common.dart';
+import '../widgets/etecsa_balance_card.dart';
 import 'cards_page.dart';
 
 const _ussd = MethodChannel('mis_balas/ussd');
@@ -22,6 +23,12 @@ Future<void> dialUssd(BuildContext context, UssdCode c) async {
   if (!context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
 
+  // Los códigos del teléfono (*#06#...) solo los entiende el marcador, no ACTION_CALL.
+  if (code.startsWith('*#')) {
+    await _openDialer(messenger, code);
+    return;
+  }
+
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     String? status;
     try {
@@ -33,10 +40,12 @@ Future<void> dialUssd(BuildContext context, UssdCode c) async {
     }
     if (status == 'ok') return;
     if (status == 'denied') {
-      messenger.showSnackBar(SnackBar(
-        content: const Text('Sin permiso de llamadas no se puede marcar directo.'),
-        action: SnackBarAction(label: 'Abrir marcador', onPressed: () => _openDialer(messenger, code)),
-      ));
+      messenger.showSnackBar(
+        SnackBar(
+          content: const Text('Sin permiso de llamadas no se puede marcar directo.'),
+          action: SnackBarAction(label: 'Abrir marcador', onPressed: () => _openDialer(messenger, code)),
+        ),
+      );
       return;
     }
   }
@@ -50,9 +59,7 @@ Future<void> _openDialer(ScaffoldMessengerState messenger, String code) async {
   final ok = await launchUrl(uri);
   if (!ok) {
     await Clipboard.setData(ClipboardData(text: code));
-    messenger.showSnackBar(
-      SnackBar(content: Text('No se pudo abrir el marcador. Código copiado: $code')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text('No se pudo abrir el marcador. Código copiado: $code')));
   }
 }
 
@@ -77,10 +84,7 @@ Future<String?> _askParam(BuildContext context, UssdCode c) {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-            TextButton(
-              onPressed: valid ? () => Navigator.pop(ctx, ctrl.text) : null,
-              child: const Text('Marcar'),
-            ),
+            TextButton(onPressed: valid ? () => Navigator.pop(ctx, ctrl.text) : null, child: const Text('Marcar')),
           ],
         );
       },
@@ -94,62 +98,115 @@ class BankPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: const CurvedAppBar(title: 'Banca móvil'),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          const CardsSection(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-            child: ChartCard(
-              title: 'Accesos rápidos',
-              subtitle: 'Banco Metropolitano · BANMET',
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      _Quick(code: ussdSaldo, primary: true),
-                      const SizedBox(width: 10),
-                      _Quick(code: ussdUltimas),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      _Quick(code: ussdAutenticar),
-                      const SizedBox(width: 10),
-                      _Quick(code: ussdTransferir),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Toca un código y se marca al instante; responde el menú en la ventana del USSD. '
-                    'La primera vez se pide el permiso de llamadas. Si el banco lo pide, autentícate primero.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12, color: AppColors.tenue),
-                  ),
-                ],
-              ),
-            ),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: CurvedAppBar(
+          title: 'Banca móvil',
+          bottom: TabBar(
+            indicatorColor: AppColors.sobrePrimario,
+            labelColor: AppColors.sobrePrimario,
+            unselectedLabelColor: AppColors.sobrePrimario.withValues(alpha: 0.6),
+            dividerColor: Colors.transparent,
+            labelStyle: const TextStyle(fontFamily: appFont, fontWeight: FontWeight.w700),
+            tabs: const [
+              Tab(text: 'Banca móvil'),
+              Tab(text: 'ETECSA'),
+            ],
           ),
-          for (final g in ussdGroups) ...[
-            SectionTitle(g.title),
-            for (final c in g.codes) _CodeTile(code: c),
-          ],
-          Padding(
-            padding: EdgeInsets.fromLTRB(24, 20, 24, 0),
-            child: Text(
-              'Mantén pulsado un código para copiarlo. Los códigos son los publicados por Transfermóvil '
-              'para BANMET y pueden cambiar.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11.5, color: AppColors.tenue),
-            ),
-          ),
-        ],
+        ),
+        body: const TabBarView(children: [_BankTab(), _EtecsaTab()]),
       ),
     );
   }
+}
+
+/// Pestaña de BANMET: tarjetas, accesos rápidos y códigos de Transfermóvil.
+class _BankTab extends StatelessWidget {
+  const _BankTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        const CardsSection(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+          child: ChartCard(
+            title: 'Accesos rápidos',
+            subtitle: 'Banco Metropolitano · BANMET',
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    _Quick(code: ussdSaldo, primary: true),
+                    const SizedBox(width: 10),
+                    _Quick(code: ussdUltimas),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _Quick(code: ussdAutenticar),
+                    const SizedBox(width: 10),
+                    _Quick(code: ussdTransferir),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Toca un código y se marca al instante; responde el menú en la ventana del USSD. '
+                  'La primera vez se pide el permiso de llamadas. Si el banco lo pide, autentícate primero.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: AppColors.tenue),
+                ),
+              ],
+            ),
+          ),
+        ),
+        for (final g in ussdGroups) ...[SectionTitle(g.title), for (final c in g.codes) _CodeTile(code: c)],
+        const _Footer(
+          'Mantén pulsado un código para copiarlo. Los códigos son los publicados por '
+          'Transfermóvil para BANMET y pueden cambiar.',
+        ),
+      ],
+    );
+  }
+}
+
+/// Pestaña de ETECSA: lectura automática del saldo y códigos de Cubacel.
+class _EtecsaTab extends StatelessWidget {
+  const _EtecsaTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        const Padding(padding: EdgeInsets.fromLTRB(20, 18, 20, 0), child: EtecsaBalanceCard()),
+        for (final g in etecsaGroups) ...[SectionTitle(g.title), for (final c in g.codes) _CodeTile(code: c)],
+        const _Footer(
+          'Mantén pulsado un código para copiarlo. Los códigos son los publicados por '
+          'ETECSA y pueden cambiar.',
+        ),
+      ],
+    );
+  }
+}
+
+class _Footer extends StatelessWidget {
+  const _Footer(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: TextStyle(fontSize: 11.5, color: AppColors.tenue),
+    ),
+  );
 }
 
 void _copy(BuildContext context, UssdCode c) {
@@ -179,19 +236,23 @@ class _Quick extends StatelessWidget {
               children: [
                 Icon(code.icon, color: primary ? AppColors.sobreAccion : AppColors.accion, size: 22),
                 const SizedBox(height: 8),
-                Text(code.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13.5,
-                      color: primary ? AppColors.sobreAccion : AppColors.carbon,
-                    )),
-                Text(code.display,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: (primary ? AppColors.sobreAccion : AppColors.carbon).withValues(alpha: 0.7),
-                    )),
+                Text(
+                  code.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
+                    color: primary ? AppColors.sobreAccion : AppColors.carbon,
+                  ),
+                ),
+                Text(
+                  code.display,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: (primary ? AppColors.sobreAccion : AppColors.carbon).withValues(alpha: 0.7),
+                  ),
+                ),
               ],
             ),
           ),
@@ -223,10 +284,7 @@ class _CodeTile extends StatelessWidget {
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.seleccion,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                  decoration: BoxDecoration(color: AppColors.seleccion, borderRadius: BorderRadius.circular(10)),
                   child: Icon(code.icon, size: 19, color: AppColors.accion),
                 ),
                 const SizedBox(width: 12),
@@ -236,6 +294,13 @@ class _CodeTile extends StatelessWidget {
                     children: [
                       Text(code.name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14)),
                       Text(code.display, style: TextStyle(fontSize: 12, color: AppColors.tenue)),
+                      if (code.description != null) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          code.description!,
+                          style: TextStyle(fontSize: 12, height: 1.3, color: AppColors.carbon.withValues(alpha: 0.75)),
+                        ),
+                      ],
                     ],
                   ),
                 ),

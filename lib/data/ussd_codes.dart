@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Un código USSD de Transfermóvil / BANMET.
+/// Un código USSD (Transfermóvil / BANMET o ETECSA).
 class UssdCode {
-  const UssdCode(this.name, this.code, this.icon, {this.param});
+  const UssdCode(this.name, this.code, this.icon, {this.param, this.description});
 
   final String name;
+
+  /// Explicación breve de lo que muestra o hace el código.
+  final String? description;
 
   /// Código a marcar. Si lleva `{param}`, se pide ese dato antes de marcar.
   final String code;
@@ -87,5 +90,65 @@ const ussdGroups = <UssdGroup>[
     UssdCode('Reimpresión de tarjetas', '*444*74#', Icons.print_outlined),
     UssdCode('PIN digital', '*444*79#', Icons.password_rounded),
     UssdCode('Apertura de cuenta MLC', '*444*76#', Icons.account_balance_wallet_outlined),
+  ]),
+];
+
+/// Códigos de ETECSA (Cubacel) para saldo, datos móviles y otros servicios.
+const etecsaGroups = <UssdGroup>[
+  UssdGroup('Saldo y datos móviles', Icons.signal_cellular_alt_rounded, [
+    UssdCode('Saldo principal', '*222#', Icons.account_balance_wallet_outlined,
+        description: 'Saldo principal, planes de datos, voz y SMS. También muestra la vigencia de la línea.'),
+    UssdCode('Bonos de recargas', '*222*266#', Icons.card_giftcard_rounded,
+        description: 'Bonos de recargas en promoción: minutos, SMS, crédito o Internet. '
+            'Incluye el extra para 4G (Datos.LTE) y la navegación nacional (Datos.cu).'),
+    UssdCode('Paquete de datos', '*222*328#', Icons.data_usage_rounded,
+        description: 'Lo que te queda del paquete de datos comprado. No incluye el bono.'),
+    UssdCode('Postpago / institucional', '*111#', Icons.business_center_outlined,
+        description: 'Para líneas de postpago o institucionales: saldo de llamadas, SMS e Internet, todo en uno.'),
+    UssdCode('Plan Amigos', '*222*264#', Icons.people_outline_rounded,
+        description: 'Cómo vas con el Plan Amigos, si lo solicitaste.'),
+    UssdCode('Plan de voz', '*222*869#', Icons.phone_in_talk_outlined,
+        description: 'Crédito del plan de voz, si lo compraste.'),
+    UssdCode('Plan de SMS', '*222*767#', Icons.sms_outlined,
+        description: 'Crédito del plan de SMS, si lo compraste.'),
+    UssdCode('¿Tengo datos móviles?', '*222*468#', Icons.network_check_rounded,
+        description: 'Para saber si tu línea puede conectarse por datos móviles.'),
+  ]),
+  UssdGroup('Comprar y transferir', Icons.shopping_cart_outlined, [
+    UssdCode('Comprar paquetes', '*133#', Icons.shopping_cart_outlined,
+        description: 'Menú de compra: 1- Datos, 2- SMS, 3- Voz, 4- Plan Amigos, '
+            '5- Planes (Datos + Voz + SMS).'),
+    UssdCode('Transferir saldo', '*234#', Icons.swap_horiz_rounded,
+        description: 'Menú: 1- Transferencia de saldo, 2- Cambio de clave para transferir, '
+            '3- Servicio Adelanta Saldo.'),
+    UssdCode(
+      'Recargar con tarjeta',
+      '*662*{param}#',
+      Icons.add_card_rounded,
+      param: UssdParam(label: 'Número de la tarjeta de recarga', short: 'tarjeta', minLength: 12, maxLength: 16),
+      description: 'Recarga manual con tarjeta comprada a un agente o en una oficina de ETECSA. '
+          'También puedes llamar al *666 y seguir las instrucciones.',
+    ),
+  ]),
+  UssdGroup('Otros códigos útiles', Icons.more_horiz_rounded, [
+    UssdCode('Atención al cliente', '*2266', Icons.support_agent_rounded,
+        description: 'Para problemas, dudas o activar el buzón de voz.'),
+    UssdCode(
+      'Paga el que recibe',
+      '*99{param}',
+      Icons.call_received_rounded,
+      param: UssdParam(label: 'Número a llamar', short: 'número', minLength: 8, maxLength: 8),
+      description: 'Llama aunque no tengas saldo: la llamada la paga quien la recibe.',
+    ),
+    UssdCode(
+      'Llamar con número privado',
+      '#31#{param}',
+      Icons.visibility_off_outlined,
+      param: UssdParam(label: 'Número a llamar', short: 'número', minLength: 8, maxLength: 10),
+      description: 'Llama sin que la otra persona vea tu número.',
+    ),
+    UssdCode('Buzón de voz', '*123', Icons.voicemail_rounded, description: 'Accede a tu buzón de voz.'),
+    UssdCode('IMEI del teléfono', '*#06#', Icons.perm_device_information_outlined,
+        description: 'Muestra el código IMEI de tu móvil.'),
   ]),
 ];

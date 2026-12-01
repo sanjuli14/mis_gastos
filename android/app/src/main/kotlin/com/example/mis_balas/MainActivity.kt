@@ -6,7 +6,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
+import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -14,13 +18,15 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * Canal "mis_balas/ussd": ejecuta códigos USSD directamente (ACTION_CALL),
- * pidiendo el permiso CALL_PHONE la primera vez. Canal "mis_balas/icon":
+ * pidiendo el permiso CALL_PHONE la primera vez, y lee respuestas de USSD de
+ * un solo paso ("query", sendUssdRequest). Canal "mis_balas/icon":
  * cambia el ícono de la app en el lanzador.
  */
 class MainActivity : FlutterActivity() {
     private val requestCode = 4440
-    private var pendingCode: String? = null
-    private var pendingResult: MethodChannel.Result? = null
+    /** Acción que espera la respuesta al permiso de llamadas (true = concedido). */
+    private var pendingAction: ((Boolean) -> Unit)? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -33,6 +39,14 @@ class MainActivity : FlutterActivity() {
                             result.error("bad_code", "Código vacío", null)
                         } else {
                             callUssd(code, result)
+                        }
+                    }
+                    "query" -> {
+                        val code = call.argument<String>("code")
+                        if (code.isNullOrBlank()) {
+                            result.error("bad_code", "Código vacío", null)
+                        } else {
+                            queryUssd(code, result)
                         }
                     }
                     "hasPermission" -> result.success(hasCallPermission())
@@ -132,16 +146,68 @@ class MainActivity : FlutterActivity() {
     private fun hasCallPermission() =
         checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
 
-    private fun callUssd(code: String, result: MethodChannel.Result) {
+    /** Ejecuta [action] con el permiso de llamadas, pidiéndolo si hace falta. */
+    private fun withCallPermission(action: (Boolean) -> Unit) {
         if (hasCallPermission()) {
-            result.success(startCall(code))
+            action(true)
             return
         }
         // Si había una petición anterior sin responder, se descarta.
-        pendingResult?.success("denied")
-        pendingCode = code
-        pendingResult = result
+        pendingAction?.invoke(false)
+        pendingAction = action
         requestPermissions(arrayOf(Manifest.permission.CALL_PHONE), requestCode)
+    }
+
+    private fun callUssd(code: String, result: MethodChannel.Result) {
+        withCallPermission { granted -> result.success(if (granted) startCall(code) else "denied") }
+    }
+
+    /**
+     * Envía un USSD y devuelve el texto de la respuesta, sin abrir ventanas.
+     * Resultado: {"status": "ok"|"denied"|"unsupported"|"failed"|"timeout"|"error", "text": ...}.
+     * Solo sirve para códigos de un paso (sin menú).
+     */
+    private fun queryUssd(code: String, result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            result.success(mapOf("status" to "unsupported"))
+            return
+        }
+        withCallPermission { granted ->
+            if (!granted) {
+                result.success(mapOf("status" to "denied"))
+                return@withCallPermission
+            }
+            var done = false
+            var timeout: Runnable? = null
+            fun reply(status: String, text: String? = null) {
+                if (done) return
+                done = true
+                timeout?.let { mainHandler.removeCallbacks(it) }
+                result.success(mapOf("status" to status, "text" to text))
+            }
+            try {
+                var tm = getSystemService(TelephonyManager::class.java)
+                // En doble SIM, la línea de voz por defecto.
+                val sub = SubscriptionManager.getDefaultVoiceSubscriptionId()
+                if (sub != SubscriptionManager.INVALID_SUBSCRIPTION_ID) tm = tm.createForSubscriptionId(sub)
+                tm.sendUssdRequest(code, object : TelephonyManager.UssdResponseCallback() {
+                    override fun onReceiveUssdResponse(t: TelephonyManager, request: String, response: CharSequence) {
+                        reply("ok", response.toString())
+                    }
+
+                    override fun onReceiveUssdResponseFailed(t: TelephonyManager, request: String, failureCode: Int) {
+                        reply("failed", failureCode.toString())
+                    }
+                }, mainHandler)
+                if (!done) {
+                    timeout = Runnable { reply("timeout") }.also { mainHandler.postDelayed(it, 40_000) }
+                }
+            } catch (e: SecurityException) {
+                reply("denied")
+            } catch (e: Exception) {
+                reply("error", e.message)
+            }
+        }
     }
 
     /** Devuelve "ok", o "error" si el sistema no permite la llamada. */
@@ -162,11 +228,8 @@ class MainActivity : FlutterActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != this.requestCode) return
-        val result = pendingResult ?: return
-        val code = pendingCode
-        pendingResult = null
-        pendingCode = null
-        val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
-        result.success(if (granted && code != null) startCall(code) else "denied")
+        val action = pendingAction ?: return
+        pendingAction = null
+        action(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
     }
 }

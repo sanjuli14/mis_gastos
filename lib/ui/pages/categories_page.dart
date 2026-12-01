@@ -19,9 +19,9 @@ class CategoriesPage extends StatelessWidget {
           appBar: AppBar(
             title: const Text('CATEGORÍAS'),
             bottom: TabBar(
-              indicatorColor: AppColors.carbon,
-              labelColor: AppColors.carbon,
-              unselectedLabelColor: AppColors.carbon.withValues(alpha: 0.55),
+              indicatorColor: AppColors.sobrePrimario,
+              labelColor: AppColors.sobrePrimario,
+              unselectedLabelColor: AppColors.sobrePrimario.withValues(alpha: 0.6),
               dividerColor: Colors.transparent,
               labelStyle: const TextStyle(fontFamily: appFont, fontWeight: FontWeight.w700),
               tabs: const [Tab(text: 'Ingresos'), Tab(text: 'Gastos')],

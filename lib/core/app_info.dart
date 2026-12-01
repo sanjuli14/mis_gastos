@@ -3,7 +3,7 @@ class AppInfo {
   AppInfo._();
 
   static const name = 'Mis Balas';
-  static const version = '1.1.1';
+  static const version = '1.1.2';
   static const tagline = 'Tu dinero claro, sin internet';
 
   /// Repositorio del proyecto ("usuario/repo"): de aquí salen las
@@ -25,7 +25,7 @@ class AppInfo {
     ('Ingresos y gastos al instante', 'Anota en segundos con teclado propio y categorías.'),
     ('Gráficos claros', 'Comparación mensual, desglose por categoría y balance.'),
     ('Pagos que se repiten solos', 'Sueldo, alquiler o servicios se registran cada mes.'),
-    ('Banca móvil BANMET', 'Saldo, pagos y transferencias por USSD desde la app.'),
+    ('Banca móvil y ETECSA', 'BANMET por USSD y tu saldo de Cubacel desde la app.'),
     ('100 % local y privada', 'Sin internet ni cuentas: tus datos quedan en tu teléfono.'),
   ];
 

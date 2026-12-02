@@ -62,8 +62,12 @@ class MainActivity : FlutterActivity() {
                         if (name == null || name !in iconAliases) {
                             result.error("bad_icon", "Ícono desconocido", null)
                         } else {
-                            setIcon(name)
-                            result.success(true)
+                            try {
+                                setIcon(name)
+                                result.success(true)
+                            } catch (e: Exception) {
+                                result.error("icon_failed", e.message, null)
+                            }
                         }
                     }
                     else -> result.notImplemented()
@@ -126,7 +130,13 @@ class MainActivity : FlutterActivity() {
     /** Alias del lanzador declarados en el manifiesto (".IconClasico"...). */
     private val iconAliases = listOf("Clasico", "Crema", "Cafe", "Menta", "Verde")
 
-    private fun aliasComponent(name: String) = ComponentName(this, "$packageName.Icon$name")
+    /**
+     * Los alias ".IconX" del manifiesto se resuelven contra el namespace del
+     * código (com.example.mis_balas), no contra el applicationId
+     * (io.github.sanjuli14.misbalas): por eso se usa el paquete de esta clase.
+     */
+    private fun aliasComponent(name: String) =
+        ComponentName(packageName, "${MainActivity::class.java.`package`!!.name}.Icon$name")
 
     private fun currentIcon(): String = iconAliases.firstOrNull { name ->
         when (packageManager.getComponentEnabledSetting(aliasComponent(name))) {

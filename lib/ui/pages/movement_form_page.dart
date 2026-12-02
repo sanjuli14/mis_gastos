@@ -14,9 +14,12 @@ import 'success_page.dart';
 
 /// Añadir o editar un ingreso/gasto.
 class MovementFormPage extends StatefulWidget {
-  const MovementFormPage({super.key, required this.type, this.editing, this.fixed = false});
+  const MovementFormPage({super.key, required this.type, this.editing, this.fixed = false, this.currency});
   final TxType type;
   final Movement? editing;
+
+  /// Moneda pedida (p. ej. la que se ve en el widget): se propone una cuenta de esa moneda.
+  final Currency? currency;
 
   /// Alta de un gasto fijo: viene con "Repetir: cada mes".
   final bool fixed;
@@ -40,6 +43,15 @@ class _MovementFormPageState extends State<MovementFormPage> {
   bool get _isEdit => widget.editing != null;
   bool get _isOccurrence => widget.editing?.parentId != null;
 
+  /// Cuenta propuesta: la sugerida, salvo que se pidiera otra moneda.
+  Account? _initialAccount(AppState state) {
+    final suggested = state.suggestedAccount;
+    final c = widget.currency;
+    if (c == null || suggested?.currency == c) return suggested;
+    final same = state.accountsOf(c);
+    return same.isNotEmpty ? same.first : suggested;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -47,7 +59,7 @@ class _MovementFormPageState extends State<MovementFormPage> {
     _amount = e == null ? '' : amountToInput(e.amountCents);
     _label = TextEditingController(text: e?.label ?? '');
     _categoryId = e?.categoryId;
-    _accountId = e?.accountId ?? context.read<AppState>().suggestedAccount?.id;
+    _accountId = e?.accountId ?? _initialAccount(context.read<AppState>())?.id;
     final n = DateTime.now();
     _date = e?.date ?? DateTime(n.year, n.month, n.day);
     _repeat = e?.repeat ?? (widget.fixed ? Repeat.monthly : Repeat.never);

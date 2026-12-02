@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores del widget de la pantalla de inicio (paleta Porket). -->
+<resources>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_outline">#F3DED6</color>
+    <color name="widget_header">#E46756</color>
+    <color name="widget_on_header">#FFFFFF</color>
+    <color name="widget_on_header_soft">#FFE3D6</color>
+    <color name="widget_text">#2E1A18</color>
+    <color name="widget_muted">#8A6A63</color>
+    <color name="widget_cacao">#582622</color>
+    <color name="widget_ingreso">#3B8A5E</color>
+    <color name="widget_ingreso_soft">#E3F3EA</color>
+    <color name="widget_gasto">#A44631</color>
+    <color name="widget_gasto_soft">#FBE6E0</color>
+    <color name="widget_track">#F6E7E1</color>
+</resources>

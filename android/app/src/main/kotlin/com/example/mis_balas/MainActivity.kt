@@ -69,6 +69,18 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Redibuja el widget de inicio al momento con los datos que dejó la app.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mis_balas/widget")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "refresh" -> try {
+                        result.success(MisBalasWidgetProvider.refreshAll(applicationContext))
+                    } catch (e: Exception) {
+                        result.error("widget", e.message, null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mis_balas/updates")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

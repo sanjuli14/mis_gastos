@@ -6,6 +6,18 @@ Cada versión es una sección `## X.Y.Z` (la misma versión que `pubspec.yaml`).
 El workflow de deploy publica esa sección como notas de la release y no
 publica si falta; la app las muestra en **Ajustes → Actualizaciones**.
 
+## 1.1.4
+
+### Widget renovado
+- Nuevo diseño del widget de la pantalla de inicio: el **balance del mes** se ve en grande y se pone en rojo si es negativo, con tus ingresos y gastos justo debajo.
+- Una barra muestra cuánto de lo ingresado ya gastaste, junto a los gastos fijos que te faltan por pagar.
+- Indica cuándo se actualizó por última vez («Hoy, 14:32»), así sabes que lo que ves está al día.
+- Botones de **+ Ingreso** y **− Gasto** más grandes y con efecto al tocarlos. Si haces el widget más bajo, se ocultan solos los detalles que no caben.
+- En modo privado el widget tampoco muestra montos.
+
+### Arreglos
+- El widget ahora se actualiza al momento cuando añades, editas o borras un movimiento, y también al salir de la app. Antes, en algunos teléfonos se quedaba con datos viejos.
+
 ## 1.1.3
 
 ### Ahora somos Porket

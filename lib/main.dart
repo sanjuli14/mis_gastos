@@ -78,7 +78,11 @@ class _MisBalasAppState extends State<MisBalasApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     // Al volver otro día se registran los gastos fijos que tocaban (y el widget se actualiza).
-    if (s == AppLifecycleState.resumed) context.read<AppState>().refreshIfNewDay();
+    if (s == AppLifecycleState.resumed) {
+      context.read<AppState>().refreshIfNewDay().whenComplete(HomeWidgetSync.flush);
+    }
+    // Al salir se envía lo pendiente: así el widget queda al día aunque Android congele la app.
+    if (s == AppLifecycleState.paused) HomeWidgetSync.flush();
   }
 
   void _openFromWidget(Uri? uri) {

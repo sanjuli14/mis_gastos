@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ class WidgetSummary {
   const WidgetSummary({
     required this.monthKey,
     required this.monthLabel,
+    required this.code,
     required this.currency,
     required this.ingresos,
     required this.gastos,
@@ -27,6 +29,11 @@ class WidgetSummary {
   /// "2026-11": el widget lo compara con el mes actual para no mostrar datos viejos.
   final String monthKey;
   final String monthLabel;
+
+  /// Nombre interno de la moneda ("cup"): con él el widget recuerda la elegida.
+  final String code;
+
+  /// Nombre corto para mostrar ("CUP", "TRANSF.").
   final String currency;
   final String ingresos;
   final String gastos;
@@ -43,9 +50,17 @@ class WidgetSummary {
   final String fixedText;
 
   /// Resumen del mes actual en la moneda principal.
-  factory WidgetSummary.from(AppState s) {
+  factory WidgetSummary.from(AppState s) => WidgetSummary.of(s, s.currency);
+
+  /// Monedas que el widget deja elegir: la principal primero y luego las que tienen datos.
+  static List<Currency> currenciesOf(AppState s) => [
+        s.currency,
+        ...Currency.values.where((c) => c != s.currency && s.usedCurrencies.contains(c)),
+      ];
+
+  /// Resumen del mes actual en la moneda [c].
+  factory WidgetSummary.of(AppState s, Currency c) {
     final n = s.now;
-    final c = s.currency;
     final t = s.monthTotalsIn(c, n.year, n.month);
     final fixed = s.fixedExpensesIn(c);
     final pending = fixed.where((f) => !s.registeredThisMonth(f)).length;
@@ -59,7 +74,8 @@ class WidgetSummary {
     return WidgetSummary(
       monthKey: '${n.year}-${n.month.toString().padLeft(2, '0')}',
       monthLabel: month,
-      currency: c.label,
+      code: c.name,
+      currency: c.short,
       ingresos: s.hideAmounts ? hiddenAmount : formatAmount(t.ingresos),
       gastos: s.hideAmounts ? hiddenAmount : formatAmount(t.gastos),
       balance: s.hideAmounts ? hiddenAmount : '${t.balance > 0 ? '+' : ''}${formatAmount(t.balance)}',
@@ -81,6 +97,26 @@ class WidgetSummary {
         'w_spent_pct': spentPercent,
         'w_hidden': hidden,
         'w_fijos': fixedText,
+      };
+
+  /// Lo que cambia de una moneda a otra (va en la lista "w_currencies").
+  Map<String, Object> toCurrencyMap() => {
+        'code': code,
+        'label': currency,
+        'ingresos': ingresos,
+        'gastos': gastos,
+        'balance': balance,
+        'neg': balanceNegative,
+        'pct': spentPercent,
+        'fijos': fixedText,
+      };
+
+  /// Todo lo que se guarda para el widget: la moneda principal en claves
+  /// sueltas (por compatibilidad) y todas las monedas en "w_currencies" (JSON),
+  /// para que el widget cambie de moneda sin abrir la app.
+  static Map<String, Object> widgetData(AppState s) => {
+        ...WidgetSummary.from(s).toMap(),
+        'w_currencies': jsonEncode([for (final c in currenciesOf(s)) WidgetSummary.of(s, c).toCurrencyMap()]),
       };
 }
 
@@ -123,7 +159,7 @@ class HomeWidgetSync {
   static Future<void> push(AppState state, {bool force = false}) async {
     if (!supported || !state.loaded) return;
     try {
-      final data = WidgetSummary.from(state).toMap();
+      final data = WidgetSummary.widgetData(state);
       // Cambiar la moneda que se ve no altera el widget: no hace falta redibujarlo.
       if (!force && mapEquals(data, _lastSent)) return;
       for (final e in {...data, 'w_updated_ms': state.now.millisecondsSinceEpoch}.entries) {
@@ -145,6 +181,13 @@ class HomeWidgetSync {
       await HomeWidget.updateWidget(qualifiedAndroidName: _provider);
     }
   }
+}
+
+/// Moneda que se veía en el widget al tocar un botón (o null).
+Currency? widgetCurrency(Uri? uri) {
+  final name = uri?.queryParameters['moneda'];
+  if (name == null || !Currency.values.any((c) => c.name == name)) return null;
+  return Currency.fromName(name);
 }
 
 /// Acción pedida desde el widget (o null si el enlace no es del widget).

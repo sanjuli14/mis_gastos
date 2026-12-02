@@ -92,7 +92,7 @@ class _MisBalasAppState extends State<MisBalasApp> with WidgetsBindingObserver {
       final nav = navigatorKey.currentState;
       if (nav == null) return;
       // Se abre encima: no se cierra nada que el usuario tenga a medias.
-      nav.push(MaterialPageRoute(builder: (_) => MovementFormPage(type: type)));
+      nav.push(MaterialPageRoute(builder: (_) => MovementFormPage(type: type, currency: widgetCurrency(uri))));
     });
   }
 

@@ -6,6 +6,17 @@ Cada versión es una sección `## X.Y.Z` (la misma versión que `pubspec.yaml`).
 El workflow de deploy publica esa sección como notas de la release y no
 publica si falta; la app las muestra en **Ajustes → Actualizaciones**.
 
+## 1.1.5
+
+### Todas tus monedas en el widget
+- Si tienes movimientos en varias monedas, toca la moneda de la cabecera del widget («CUP ▾») para pasar a USD, EURO o Transferencia, sin abrir la app.
+- Cada widget recuerda su moneda: puedes tener uno en CUP y otro en USD.
+- Los botones **+ Ingreso** y **− Gasto** del widget abren el formulario con una cuenta de la moneda que estás viendo.
+
+### Arreglos
+- Ya se puede cambiar el ícono de la app en **Ajustes → Apariencia**. Antes siempre salía «No se pudo cambiar el ícono».
+- Apariencia ahora marca bien el ícono que tienes puesto.
+
 ## 1.1.4
 
 ### Widget renovado

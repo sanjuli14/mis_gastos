@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -74,12 +76,26 @@ void main() {
     expect(w.toMap()['w_balance_neg'], isTrue);
   });
 
+  test('el widget recibe todas las monedas con datos, la principal primero', () async {
+    await add(TxType.ingreso, 10000);
+    await add(TxType.gasto, 2500, c: Currency.usd);
+    final list = jsonDecode(WidgetSummary.widgetData(state)['w_currencies'] as String) as List;
+    expect(list.map((e) => e['code']), ['cup', 'usd']);
+    expect(list[1]['label'], 'USD');
+    expect(list[1]['gastos'], '25,00');
+    expect(list[1]['pct'], -1);
+    expect(list[0]['pct'], 0);
+  });
+
   test('botones del widget', () {
     expect(widgetAddType(Uri.parse('misbalas://nuevo?tipo=ingreso')), TxType.ingreso);
     expect(widgetAddType(Uri.parse('misbalas://nuevo?tipo=gasto')), TxType.gasto);
     expect(widgetAddType(Uri.parse('misbalas://abrir')), isNull);
     expect(widgetAddType(Uri.parse('https://nuevo?tipo=gasto')), isNull);
     expect(widgetAddType(null), isNull);
+    expect(widgetCurrency(Uri.parse('misbalas://nuevo?tipo=gasto&moneda=usd')), Currency.usd);
+    expect(widgetCurrency(Uri.parse('misbalas://nuevo?tipo=gasto&moneda=xyz')), isNull);
+    expect(widgetCurrency(Uri.parse('misbalas://nuevo?tipo=gasto')), isNull);
   });
 
   test('al volver otro día se registran los gastos fijos que tocaban', () async {

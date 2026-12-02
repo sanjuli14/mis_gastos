@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:home_widget/home_widget.dart';
 
 import '../core/format.dart';
@@ -18,6 +19,8 @@ class WidgetSummary {
     required this.gastos,
     required this.balance,
     required this.balanceNegative,
+    required this.spentPercent,
+    required this.hidden,
     required this.fixedText,
   });
 
@@ -29,6 +32,12 @@ class WidgetSummary {
   final String gastos;
   final String balance;
   final bool balanceNegative;
+
+  /// Parte de lo ingresado que ya se gastó (0–100 o más), o -1 si no hubo ingresos.
+  final int spentPercent;
+
+  /// Modo privado: el widget no muestra montos ni la barra de progreso.
+  final bool hidden;
 
   /// "2 gastos fijos pendientes", "Gastos fijos al día" o "" si no hay.
   final String fixedText;
@@ -55,6 +64,8 @@ class WidgetSummary {
       gastos: s.hideAmounts ? hiddenAmount : formatAmount(t.gastos),
       balance: s.hideAmounts ? hiddenAmount : '${t.balance > 0 ? '+' : ''}${formatAmount(t.balance)}',
       balanceNegative: t.balance < 0,
+      spentPercent: t.ingresos > 0 ? (t.gastos * 100 / t.ingresos).round() : -1,
+      hidden: s.hideAmounts,
       fixedText: fixedText,
     );
   }
@@ -67,6 +78,8 @@ class WidgetSummary {
         'w_gastos': gastos,
         'w_balance': balance,
         'w_balance_neg': balanceNegative,
+        'w_spent_pct': spentPercent,
+        'w_hidden': hidden,
         'w_fijos': fixedText,
       };
 }
@@ -77,34 +90,59 @@ class HomeWidgetSync {
 
   static const _provider = 'com.example.mis_balas.MisBalasWidgetProvider';
 
+  /// Canal nativo que redibuja el widget al momento (MainActivity).
+  static const _channel = MethodChannel('mis_balas/widget');
+
   static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   static Timer? _debounce;
   static Map<String, Object>? _lastSent;
+  static AppState? _state;
 
   /// Escucha los cambios del estado y actualiza el widget.
   static void attach(AppState state) {
     if (!supported) return;
+    _state = state;
     state.addListener(() {
       _debounce?.cancel();
       _debounce = Timer(const Duration(milliseconds: 400), () => push(state));
     });
-    push(state);
+    push(state, force: true);
   }
 
-  static Future<void> push(AppState state) async {
+  /// Envía ya lo pendiente, aunque no haya cambiado nada. Se llama al salir de
+  /// la app (para que el widget quede al día antes de que Android la congele)
+  /// y al volver a ella.
+  static Future<void> flush() async {
+    final state = _state;
+    if (state == null) return;
+    _debounce?.cancel();
+    await push(state, force: true);
+  }
+
+  static Future<void> push(AppState state, {bool force = false}) async {
     if (!supported || !state.loaded) return;
-    final data = WidgetSummary.from(state).toMap();
-    // Cambiar la moneda que se ve no altera el widget: no hace falta redibujarlo.
-    if (mapEquals(data, _lastSent)) return;
     try {
-      for (final e in data.entries) {
+      final data = WidgetSummary.from(state).toMap();
+      // Cambiar la moneda que se ve no altera el widget: no hace falta redibujarlo.
+      if (!force && mapEquals(data, _lastSent)) return;
+      for (final e in {...data, 'w_updated_ms': state.now.millisecondsSinceEpoch}.entries) {
         await HomeWidget.saveWidgetData<Object>(e.key, e.value);
       }
-      await HomeWidget.updateWidget(qualifiedAndroidName: _provider);
+      await _redraw();
       _lastSent = data;
+    } catch (e, st) {
+      debugPrint('No se pudo actualizar el widget: $e\n$st');
+    }
+  }
+
+  /// Redibuja directamente; si el canal nativo falla, usa el broadcast del plugin.
+  static Future<void> _redraw() async {
+    try {
+      await _channel.invokeMethod<int>('refresh');
     } catch (e) {
-      debugPrint('No se pudo actualizar el widget: $e');
+      debugPrint('Widget: redibujo directo falló ($e), se usa el broadcast');
+      await HomeWidget.updateWidget(qualifiedAndroidName: _provider);
     }
   }
 }

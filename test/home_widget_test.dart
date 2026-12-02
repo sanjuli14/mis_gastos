@@ -48,7 +48,19 @@ void main() {
     expect(w.gastos, '25.000,50');
     expect(w.balance, '+74.999,50');
     expect(w.balanceNegative, isFalse);
+    expect(w.spentPercent, 25);
+    expect(w.hidden, isFalse);
     expect(w.fixedText, '');
+  });
+
+  test('sin ingresos el porcentaje gastado es -1; modo privado oculta montos', () async {
+    await add(TxType.gasto, 1000);
+    expect(WidgetSummary.from(state).spentPercent, -1);
+    await state.toggleHideAmounts();
+    final w = WidgetSummary.from(state);
+    expect(w.hidden, isTrue);
+    expect(w.balance, '****');
+    expect(w.toMap()['w_hidden'], isTrue);
   });
 
   test('balance negativo y gastos fijos pendientes', () async {

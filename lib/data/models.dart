@@ -518,3 +518,88 @@ class Loan {
         createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
       );
 }
+
+/// Producto de una lista de compras. Está comprado cuando tiene precio.
+class ShoppingItem {
+  final int? id;
+  final int listId;
+  final String name;
+
+  /// Lo que costó; null mientras no se ha comprado.
+  final int? priceCents;
+
+  /// Último precio conocido, solo como referencia.
+  final int? lastPriceCents;
+
+  const ShoppingItem({this.id, required this.listId, required this.name, this.priceCents, this.lastPriceCents});
+
+  bool get bought => priceCents != null;
+
+  /// Marca como comprado, o como pendiente con null (recuerda el precio que tenía).
+  ShoppingItem withPrice(int? cents) => ShoppingItem(
+        id: id,
+        listId: listId,
+        name: name,
+        priceCents: cents,
+        lastPriceCents: cents == null ? (priceCents ?? lastPriceCents) : lastPriceCents,
+      );
+
+  ShoppingItem renamed(String name) => ShoppingItem(
+      id: id, listId: listId, name: name, priceCents: priceCents, lastPriceCents: lastPriceCents);
+
+  Map<String, Object?> toMap() => {
+        if (id != null) 'id': id,
+        'list_id': listId,
+        'name': name,
+        'price_cents': priceCents,
+        'last_price_cents': lastPriceCents,
+      };
+
+  factory ShoppingItem.fromMap(Map<String, Object?> m) => ShoppingItem(
+        id: m['id'] as int,
+        listId: m['list_id'] as int,
+        name: m['name'] as String,
+        priceCents: m['price_cents'] as int?,
+        lastPriceCents: m['last_price_cents'] as int?,
+      );
+}
+
+/// Lista de compras pagada desde una cuenta. Lo comprado se registra como
+/// un solo gasto ([movementId]) cuyo monto es la suma de los precios.
+class ShoppingList {
+  final int? id;
+  final String name;
+  final int accountId;
+  final int? movementId;
+  final DateTime createdAt;
+  final List<ShoppingItem> items;
+
+  const ShoppingList({
+    this.id,
+    required this.name,
+    required this.accountId,
+    this.movementId,
+    required this.createdAt,
+    this.items = const [],
+  });
+
+  int get spentCents => items.fold(0, (sum, i) => sum + (i.priceCents ?? 0));
+  int get boughtCount => items.where((i) => i.bought).length;
+
+  Map<String, Object?> toMap() => {
+        if (id != null) 'id': id,
+        'name': name,
+        'account_id': accountId,
+        'movement_id': movementId,
+        'created_at': createdAt.millisecondsSinceEpoch,
+      };
+
+  factory ShoppingList.fromMap(Map<String, Object?> m, List<ShoppingItem> items) => ShoppingList(
+        id: m['id'] as int,
+        name: m['name'] as String,
+        accountId: m['account_id'] as int,
+        movementId: m['movement_id'] as int?,
+        createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
+        items: items,
+      );
+}

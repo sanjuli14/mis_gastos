@@ -7,6 +7,7 @@ import '../../data/models.dart';
 import '../../state/app_state.dart';
 import '../widgets/common.dart';
 import 'movement_form_page.dart';
+import 'shopping_page.dart';
 
 /// Hoja de detalle de un movimiento con acciones.
 Future<void> showMovementDetail(BuildContext context, Movement m) {
@@ -29,6 +30,9 @@ class _Detail extends StatelessWidget {
     final cat = s.categoryById(m.categoryId);
     final isIncome = m.type == TxType.ingreso;
     final template = m.parentId != null ? s.byId(m.parentId) : (m.isRecurring ? m : null);
+
+    // El monto de una lista de compras sale de sus productos: se edita allí.
+    final list = s.shoppingListOf(m);
 
     return SafeArea(
       child: Padding(
@@ -71,14 +75,17 @@ class _Detail extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton.icon(
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Editar'),
+                    icon: Icon(list == null ? Icons.edit_outlined : Icons.shopping_cart_outlined),
+                    label: Text(list == null ? 'Editar' : 'Ver lista'),
                     style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                     onPressed: () {
                       Navigator.pop(context);
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => MovementFormPage(type: m.type, editing: m)),
+                        MaterialPageRoute(
+                            builder: (_) => list == null
+                                ? MovementFormPage(type: m.type, editing: m)
+                                : ShoppingListPage(listId: list.id!)),
                       );
                     },
                   ),
@@ -122,7 +129,9 @@ class _Detail extends StatelessWidget {
         title: const Text('¿Eliminar movimiento?'),
         content: Text(template != null
             ? 'Forma parte de una serie repetitiva. Puedes borrar solo este o toda la serie.'
-            : 'Esta acción no se puede deshacer.'),
+            : s.shoppingListOf(m) != null
+                ? 'Es el gasto de una lista de compras: sus productos volverán a quedar pendientes.'
+                : 'Esta acción no se puede deshacer.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
           if (template != null)

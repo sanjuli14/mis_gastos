@@ -3,7 +3,7 @@ class AppInfo {
   AppInfo._();
 
   static const name = 'Porket';
-  static const version = '1.1.5';
+  static const version = '1.1.6';
   static const tagline = 'Tu dinero claro, sin internet';
 
   /// Repositorio del proyecto ("usuario/repo"): de aquí salen las

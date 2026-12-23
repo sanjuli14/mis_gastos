@@ -16,6 +16,7 @@ import 'cards_page.dart';
 import 'categories_page.dart';
 import 'updates_page.dart';
 import 'share_page.dart';
+import 'shopping_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -64,6 +65,12 @@ class SettingsPage extends StatelessWidget {
             title: 'Apariencia',
             subtitle: '${s.appTheme.label}${s.apagon ? ' · modo apagón' : ''}${s.hideAmounts ? ' · montos ocultos' : ''}',
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AppearancePage())),
+          ),
+          _Tile(
+            icon: Icons.shopping_cart_outlined,
+            title: 'Compras del mes',
+            subtitle: 'Listas de compras que se descuentan de una cuenta',
+            onTap: () => openShopping(context),
           ),
           _Tile(
             icon: Icons.handshake_outlined,

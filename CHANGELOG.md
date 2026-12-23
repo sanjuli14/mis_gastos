@@ -6,6 +6,16 @@ Cada versión es una sección `## X.Y.Z` (la misma versión que `pubspec.yaml`).
 El workflow de deploy publica esa sección como notas de la release y no
 publica si falta; la app las muestra en **Ajustes → Actualizaciones**.
 
+## 1.1.6
+
+### Compras del mes
+- Nueva sección **Compras del mes**, en Inicio y en Ajustes: crea tu lista, elige la cuenta con la que pagas y anota los productos.
+- Al comprar, marca el producto y pon lo que costó: se descuenta de esa cuenta y ves cuánto llevas gastado y cuánto te queda.
+- Puedes cambiar el nombre o el precio de un producto, o borrarlo. Si ya estaba comprado, su dinero vuelve a la cuenta.
+- Toda la lista aparece en el historial como un solo gasto, que se ajusta con cada precio.
+- **Repetir lista** la prepara para el mes siguiente, con los productos sin marcar y el precio anterior como referencia.
+- Las listas también van en el respaldo.
+
 ## 1.1.5
 
 ### Todas tus monedas en el widget

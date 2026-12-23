@@ -13,6 +13,7 @@ import 'bank_page.dart';
 import 'movement_detail.dart';
 import 'movements_page.dart';
 import 'settings_page.dart';
+import 'shopping_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key, required this.onSeeType});
@@ -131,6 +132,7 @@ class HomePage extends StatelessWidget {
             ),
           ),
           const SliverToBoxAdapter(child: AccountsStrip()),
+          const SliverToBoxAdapter(child: _ShoppingCard()),
           const SliverToBoxAdapter(child: _LoansCard()),
           SliverToBoxAdapter(
             child: Padding(
@@ -183,6 +185,23 @@ class HomePage extends StatelessWidget {
   }
 }
 
+/// Acceso a las compras del mes con el avance de la lista más reciente.
+class _ShoppingCard extends StatelessWidget {
+  const _ShoppingCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final l = s.shoppingLists.firstOrNull;
+    return _LinkCard(
+      icon: Icons.shopping_cart_outlined,
+      title: 'Compras del mes',
+      subtitle: l == null ? 'Haz tu lista y descuéntala de una cuenta' : shoppingSummary(context, s, l),
+      onTap: () => openShopping(context),
+    );
+  }
+}
+
 /// Acceso a préstamos y fiados con lo pendiente de cada lado.
 class _LoansCard extends StatelessWidget {
   const _LoansCard();
@@ -199,6 +218,25 @@ class _LoansCard extends StatelessWidget {
             if (owed > 0) 'Te deben ${money(context, owed, currency: c)}',
             if (owe > 0) 'Debes ${money(context, owe, currency: c)}',
           ].join(' · ');
+    return _LinkCard(
+      icon: Icons.handshake_outlined,
+      title: 'Préstamos y fiados',
+      subtitle: sub,
+      onTap: () => openLoans(context),
+    );
+  }
+}
+
+/// Fila de inicio que abre otra sección.
+class _LinkCard extends StatelessWidget {
+  const _LinkCard({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Material(
@@ -208,12 +246,12 @@ class _LoansCard extends StatelessWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           leading: CircleAvatar(
             backgroundColor: AppColors.seleccion,
-            child: Icon(Icons.handshake_outlined, color: AppColors.accion),
+            child: Icon(icon, color: AppColors.accion),
           ),
-          title: const Text('Préstamos y fiados', style: TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: Text(sub, style: TextStyle(fontSize: 12, color: AppColors.tenue)),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.tenue)),
           trailing: Icon(Icons.chevron_right, color: AppColors.tenue),
-          onTap: () => openLoans(context),
+          onTap: onTap,
         ),
       ),
     );

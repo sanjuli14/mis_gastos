@@ -37,6 +37,7 @@ class AppState extends ChangeNotifier {
   List<Account> _accounts = [];
   List<Transfer> _transfers = [];
   List<Loan> _loans = [];
+  List<ShoppingList> _shoppingLists = [];
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -46,6 +47,7 @@ class AppState extends ChangeNotifier {
   List<Account> get accounts => _accounts;
   List<Transfer> get transfers => _transfers;
   List<Loan> get loans => _loans;
+  List<ShoppingList> get shoppingLists => _shoppingLists;
   DateTime get now => _clock();
 
   // ---------- Ajustes ----------
@@ -161,6 +163,7 @@ class AppState extends ChangeNotifier {
     _accounts = await _db.accounts();
     _transfers = await _db.transfers();
     _loans = await _db.loans();
+    _shoppingLists = await _db.shoppingLists();
     // Monedas con datos: las de los movimientos y las de las cuentas.
     _usedCurrencies = {for (final m in _movements) m.currency, for (final a in _accounts) a.currency};
     _balances = null;
@@ -397,6 +400,57 @@ class AppState extends ChangeNotifier {
   int loansPending(LoanKind kind, Currency c) => _loans
       .where((l) => l.kind == kind && l.currency == c)
       .fold(0, (sum, l) => sum + l.pendingCents);
+
+  // ---------- Listas de compras ----------
+  ShoppingList? shoppingListById(int? id) => _shoppingLists.where((l) => l.id == id).firstOrNull;
+
+  /// Lista a la que pertenece un gasto, si la hay.
+  ShoppingList? shoppingListOf(Movement m) =>
+      m.id == null ? null : _shoppingLists.where((l) => l.movementId == m.id).firstOrNull;
+
+  Future<ShoppingList> saveShoppingList(ShoppingList l) async {
+    final id = await _db.saveShoppingList(l, _clock());
+    await _reload();
+    notifyListeners();
+    return shoppingListById(id)!;
+  }
+
+  /// Lista nueva con los productos de [from] sin comprar y su precio como referencia.
+  Future<ShoppingList> repeatShoppingList(ShoppingList from, {required String name, required int accountId}) {
+    // El precio anterior solo sirve de referencia si la moneda es la misma.
+    final sameCurrency = accountById(from.accountId)?.currency == accountById(accountId)?.currency;
+    return saveShoppingList(ShoppingList(
+      name: name,
+      accountId: accountId,
+      createdAt: _clock(),
+      items: [
+        for (final i in from.items)
+          ShoppingItem(
+              listId: 0, name: i.name, lastPriceCents: sameCurrency ? i.priceCents ?? i.lastPriceCents : null),
+      ],
+    ));
+  }
+
+  Future<void> deleteShoppingList(ShoppingList l, {required bool withExpense}) async {
+    await _db.deleteShoppingList(l, withExpense: withExpense);
+    await _reload();
+    notifyListeners();
+  }
+
+  Future<void> saveShoppingItem(ShoppingItem i) async {
+    if (shoppingListById(i.listId) == null) return; // la lista ya se borró
+    await _db.saveShoppingItem(i, _clock());
+    await _reload();
+    notifyListeners();
+  }
+
+  /// Quita un producto; si estaba comprado, su precio vuelve a la cuenta.
+  Future<void> deleteShoppingItem(ShoppingItem i) async {
+    if (shoppingListById(i.listId) == null) return;
+    await _db.deleteShoppingItem(i, _clock());
+    await _reload();
+    notifyListeners();
+  }
 
   // ---------- Tarjetas ----------
   Future<BankCard> saveCard(BankCard c) async {

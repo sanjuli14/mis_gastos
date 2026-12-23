@@ -10,7 +10,7 @@ class AppDatabase {
   AppDatabase._(this.db);
   final Database db;
 
-  static const _version = 6;
+  static const _version = 7;
 
   static Future<AppDatabase> open({String? path, DatabaseFactory? factory}) async {
     final f = factory ?? databaseFactory;
@@ -37,6 +37,7 @@ class AppDatabase {
             await assignOrphanMovements(db);
           }
           if (oldV < 6) await _createLoans(db); // v6: préstamos y fiados
+          if (oldV < 7) await _createShopping(db); // v7: listas de compras
         },
         onCreate: (db, _) async {
           await _createAccounts(db);
@@ -68,6 +69,7 @@ class AppDatabase {
           await db.execute('CREATE INDEX idx_mov_date ON movements(date)');
           await _createCards(db);
           await _createLoans(db);
+          await _createShopping(db);
           await _seedCategories(db);
         },
       ),
@@ -108,6 +110,25 @@ class AppDatabase {
           note TEXT NOT NULL DEFAULT '',
           created_at INTEGER NOT NULL
         )''');
+
+  static Future<void> _createShopping(DatabaseExecutor db) async {
+    await db.execute('''
+        CREATE TABLE shopping_lists(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+          movement_id INTEGER REFERENCES movements(id) ON DELETE SET NULL,
+          created_at INTEGER NOT NULL
+        )''');
+    await db.execute('''
+        CREATE TABLE shopping_items(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          list_id INTEGER NOT NULL REFERENCES shopping_lists(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          price_cents INTEGER,
+          last_price_cents INTEGER
+        )''');
+  }
 
   static Future<void> _createAccounts(DatabaseExecutor db) async {
     await db.execute('''
@@ -192,6 +213,86 @@ class AppDatabase {
 
   Future<void> deleteLoan(int id) => db.delete('loans', where: 'id = ?', whereArgs: [id]);
 
+  // ---------- Listas de compras ----------
+  Future<List<ShoppingList>> shoppingLists() async {
+    final byList = <int, List<ShoppingItem>>{};
+    for (final r in await db.query('shopping_items', orderBy: 'id')) {
+      final i = ShoppingItem.fromMap(r);
+      (byList[i.listId] ??= []).add(i);
+    }
+    final rows = await db.query('shopping_lists', orderBy: 'created_at DESC, id DESC');
+    return [for (final r in rows) ShoppingList.fromMap(r, byList[r['id']] ?? const [])];
+  }
+
+  /// Crea la lista con sus productos, o actualiza su nombre y su cuenta.
+  Future<int> saveShoppingList(ShoppingList l, DateTime now) => db.transaction((tx) async {
+        var id = l.id;
+        if (id == null) {
+          id = await tx.insert('shopping_lists', l.toMap());
+          for (final i in l.items) {
+            await tx.insert('shopping_items', {...i.toMap(), 'list_id': id});
+          }
+        } else {
+          await tx.update('shopping_lists', {'name': l.name, 'account_id': l.accountId},
+              where: 'id = ?', whereArgs: [id]);
+        }
+        await _syncShoppingExpense(tx, id, now);
+        return id;
+      });
+
+  Future<void> saveShoppingItem(ShoppingItem i, DateTime now) => db.transaction((tx) async {
+        await tx.insert('shopping_items', i.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+        await _syncShoppingExpense(tx, i.listId, now);
+      });
+
+  Future<void> deleteShoppingItem(ShoppingItem i, DateTime now) => db.transaction((tx) async {
+        await tx.delete('shopping_items', where: 'id = ?', whereArgs: [i.id]);
+        await _syncShoppingExpense(tx, i.listId, now);
+      });
+
+  /// Borra la lista; con [withExpense] también su gasto (el dinero vuelve a la cuenta).
+  Future<void> deleteShoppingList(ShoppingList l, {required bool withExpense}) => db.transaction((tx) async {
+        await tx.delete('shopping_lists', where: 'id = ?', whereArgs: [l.id]);
+        if (withExpense && l.movementId != null) {
+          await tx.delete('movements', where: 'id = ?', whereArgs: [l.movementId]);
+        }
+      });
+
+  /// Deja el gasto de la lista igual a la suma de lo comprado: lo crea con la
+  /// primera compra, lo ajusta con las demás y lo quita si no queda ninguna.
+  static Future<void> _syncShoppingExpense(DatabaseExecutor tx, int listId, DateTime now) async {
+    final r = (await tx.rawQuery('''
+        SELECT l.name, l.account_id, l.movement_id, a.currency,
+          (SELECT COALESCE(SUM(price_cents), 0) FROM shopping_items WHERE list_id = l.id) AS total
+        FROM shopping_lists l JOIN accounts a ON a.id = l.account_id WHERE l.id = ?''', [listId])).single;
+    final movementId = r['movement_id'] as int?;
+    final total = r['total'] as int;
+    if (total == 0) {
+      if (movementId != null) await tx.delete('movements', where: 'id = ?', whereArgs: [movementId]);
+      return;
+    }
+    final values = {
+      'amount_cents': total,
+      'account_id': r['account_id'],
+      'currency': r['currency'],
+      'label': r['name'],
+    };
+    if (movementId != null) {
+      await tx.update('movements', values, where: 'id = ?', whereArgs: [movementId]);
+      return;
+    }
+    final cat = await tx.query('categories',
+        columns: ['id'], where: "type = 'gasto' AND icon = 'mercado'", orderBy: 'id', limit: 1);
+    final id = await tx.insert('movements', {
+      ...values,
+      'type': TxType.gasto.name,
+      'category_id': cat.firstOrNull?['id'],
+      'date': now.millisecondsSinceEpoch,
+      'created_at': now.millisecondsSinceEpoch,
+    });
+    await tx.update('shopping_lists', {'movement_id': id}, where: 'id = ?', whereArgs: [listId]);
+  }
+
   // ---------- Tarjetas ----------
   Future<List<BankCard>> cards() async {
     final rows = await db.query('cards', orderBy: 'created_at');
@@ -234,7 +335,14 @@ class AppDatabase {
   Future<void> updateMovement(Movement m) =>
       db.update('movements', m.toMap(), where: 'id = ?', whereArgs: [m.id]);
 
-  Future<void> deleteMovement(int id) => db.delete('movements', where: 'id = ?', whereArgs: [id]);
+  /// Si es el gasto de una lista de compras, sus productos vuelven a pendientes.
+  Future<void> deleteMovement(int id) => db.transaction((tx) async {
+        await tx.rawUpdate('''
+            UPDATE shopping_items SET last_price_cents = price_cents, price_cents = NULL
+            WHERE price_cents IS NOT NULL
+              AND list_id IN (SELECT id FROM shopping_lists WHERE movement_id = ?)''', [id]);
+        await tx.delete('movements', where: 'id = ?', whereArgs: [id]);
+      });
 
   /// Borra la plantilla y todas sus ocurrencias generadas.
   Future<void> deleteSeries(int templateId) => db.transaction((tx) async {
@@ -252,6 +360,8 @@ class AppDatabase {
         'accounts': await db.query('accounts'),
         'transfers': await db.query('transfers'),
         'loans': await db.query('loans'),
+        'shopping_lists': await db.query('shopping_lists'),
+        'shopping_items': await db.query('shopping_items'),
         // El QR es binario: va en base64 dentro del JSON.
         'cards': [
           for (final c in await db.query('cards'))
@@ -269,7 +379,10 @@ class AppDatabase {
     final accounts = ((data['accounts'] as List?) ?? const []).cast<Map<String, dynamic>>();
     final transfers = ((data['transfers'] as List?) ?? const []).cast<Map<String, dynamic>>();
     final loans = ((data['loans'] as List?) ?? const []).cast<Map<String, dynamic>>();
+    final lists = ((data['shopping_lists'] as List?) ?? const []).cast<Map<String, dynamic>>();
+    final items = ((data['shopping_items'] as List?) ?? const []).cast<Map<String, dynamic>>();
     await db.transaction((tx) async {
+      await tx.delete('shopping_lists'); // sus productos se borran en cascada
       await tx.delete('loans');
       await tx.delete('transfers');
       await tx.delete('movements');
@@ -299,6 +412,12 @@ class AppDatabase {
       for (final l in loans) {
         await tx.insert('loans', Map<String, Object?>.from(l));
       }
+      for (final l in lists) {
+        await tx.insert('shopping_lists', Map<String, Object?>.from(l));
+      }
+      for (final i in items) {
+        await tx.insert('shopping_items', Map<String, Object?>.from(i));
+      }
       // Respaldos anteriores a las cuentas: una cuenta por moneda.
       await assignOrphanMovements(tx);
       // Respaldos de versiones anteriores traen los colores de paletas viejas.
@@ -308,6 +427,7 @@ class AppDatabase {
 
   Future<void> wipe() => db.transaction((tx) async {
         await tx.delete('cards');
+        await tx.delete('shopping_lists');
         await tx.delete('loans');
         await tx.delete('transfers');
         await tx.delete('movements');

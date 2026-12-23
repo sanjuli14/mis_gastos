@@ -240,13 +240,17 @@ class AccountDetailPage extends StatelessWidget {
     final s = context.read<AppState>();
     final nav = Navigator.of(context);
     final n = s.movementsOf(a).length + s.transfersOf(a).length;
+    final lists = s.shoppingLists.where((l) => l.accountId == a.id).length;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('¿Eliminar "${a.name}"?'),
-        content: Text(n == 0
-            ? 'La cuenta no tiene movimientos.'
-            : 'También se borrarán sus $n movimientos y transferencias. No se puede deshacer.'),
+        content: Text([
+          n == 0
+              ? 'La cuenta no tiene movimientos.'
+              : 'También se borrarán sus $n movimientos y transferencias. No se puede deshacer.',
+          if (lists > 0) 'Sus listas de compras ($lists) también se borrarán.',
+        ].join('\n')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           TextButton(
